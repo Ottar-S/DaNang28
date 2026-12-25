@@ -764,11 +764,11 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
       }
-      #slag label {
+      :is(#slag, #folk) label {
         font-size: 14px;
         white-space: nowrap;
       }
-      #slag input {
+      :is(#slag, #folk) input {
         display: block;
         box-sizing: border-box;
         width: 100%;
@@ -810,6 +810,75 @@
         display: grid;
         gap: 8px;
         margin-top: 16px;
+      }
+      #folk article {
+        margin: 0;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--p);
+        color: var(--k);
+        font-family: var(--kort);
+      }
+      .person {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 68px;
+        padding: 8px 0;
+      }
+      #folk small {
+        display: block;
+        color: var(--m);
+        font-size: 13px;
+        font-weight: 400;
+      }
+      .person a {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        margin-right: -12px;
+        color: var(--g1);
+      }
+      #folk details {
+        border-top: 1px solid var(--line);
+      }
+      #folk summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 48px;
+        padding: 6px 0;
+        font-weight: 600;
+        line-height: 1.3;
+        list-style: none;
+        cursor: pointer;
+      }
+      #folk summary::-webkit-details-marker {
+        display: none;
+      }
+      #folk svg {
+        flex: none;
+        width: 22px;
+        height: 22px;
+      }
+      #folk summary svg {
+        transition: transform 0.16s;
+      }
+      #folk [open] > summary svg {
+        transform: rotate(180deg);
+      }
+      #folk .slagfelt {
+        padding-bottom: 14px;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      #folk .slagfelt b {
+        display: block;
+        font-size: 18px;
       }
       #view .regel {
         margin: 0 0 12px;
@@ -1168,6 +1237,7 @@
           lukk: '<path d="M6 6l12 12M18 6L6 18"/>',
           frem: '<path d="M9 5l7 7-7 7"/>',
           tilbake: '<path d="M15 5l-7 7 7 7"/>',
+          ned: '<path d="M6 9l6 6 6-6"/>',
           telefon: '<path d="M6 3h3l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',
           grep: '<path d="M5 8h14M5 12h14M5 16h14"/>',
           hus: '<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>',
@@ -1646,6 +1716,8 @@
           const { documents = [] } = (await hent(jeg.sti.replace(/\/[^/]+$/, '') + '?pageSize=100')) || {},
             alle = documents.map((d) => spiller(d.name.split('/documents/')[1], d));
           lagre('eb28-tavle', alle);
+          const meg = alle.find((x) => x.sti === jeg?.sti);
+          if (meg && !sender && !Object.keys(usendt).length) settJeg(meg);
           return alle;
         };
         const settJeg = (ny) => lagre('eb28-jeg', (jeg = ny));
@@ -1669,11 +1741,12 @@
               : 'Ikke lagret ennå. Appen prøver igjen når du har nett.'
             : 'Du fører bare dine egne slag.');
         const visStatus = () => {
+          if ($('#folkstatus')) $('#folkstatus').textContent = slagfeil || Object.keys(usendt).length ? slagstatus() : FOLKTEKST;
           const p = $('#slag p');
           if (p) p.textContent = jeg ? slagstatus() : slagfeil;
         };
         const tegnSlag = () => {
-          if (side === 'deltakere') return jeg ? tegnSide() : visStatus();
+          if (side === 'deltakere') return jeg && !$('#folk') ? tegnSide() : visStatus();
           if ($('#slag') && !$('#slag').contains(document.activeElement)) $('#slag').innerHTML = slagkort(day);
           else visStatus();
         };
@@ -1818,18 +1891,44 @@
           '<h2>Regler og sånn</h2><p>Dette gjelder for golfen på turen.</p>' +
           REGLER.map(([t, l]) => `<h2 class="omr">${t}</h2>${l.map((x) => `<p class="regel">${x}</p>`).join('')}`).join('');
         // Deltakerlisten: hentes fra databasen etter at mobilnummeret er sjekket, så ingen navn eller numre står i appen
-        const deltakerrad = ({ navn, hcp, mobil }) => {
-          const nr = mobil && '+' + mobil.replace(/^47(\d{3})(\d\d)(\d{3})$/, '47 $1 $2 $3'),
-            tekst = `<span><b>${esc(navn)}</b><small>${[hcp && 'hcp ' + esc(hcp), nr ? esc(nr) : 'Mobil mangler'].filter(Boolean).join(' · ')}</small></span>`;
-          return nr
-            ? `<a class="box" href="tel:+${esc(mobil)}" aria-label="Ring ${esc(navn)}, ${esc(nr)}">${tekst}${svg(IKON.telefon)}</a>`
-            : `<div class="box">${tekst}</div>`;
+        // Under hvert navn ligger golfrundene, en utfolding per bane. Alle ser alles tall, men bare ens egne er felter man kan skrive i
+        const rundetall = (x, d) => {
+          const meg = x.sti === jeg.sti;
+          return SLAGFELT.map(([f, navn, tast]) => {
+            const v = (meg ? (usendt[d]?.[f] ?? jeg.runder[d]?.[f]) : x.runder[d]?.[f]) ?? '';
+            return meg
+              ? `<label>${navn}<input data-f="${f}" data-dag="${d}" inputmode="${tast}" maxlength="5" autocomplete="off" value="${esc(v)}"></label>`
+              : `<div>${navn}<b>${esc(v) || '–'}</b></div>`;
+          }).join('');
+        };
+        const deltakerrad = (x) => {
+          const { sti, navn, hcp, mobil } = x,
+            nr = mobil && '+' + mobil.replace(/^47(\d{3})(\d\d)(\d{3})$/, '47 $1 $2 $3');
+          return (
+            `<article><div class="person"><div><b>${esc(navn)}</b><small>${[hcp && 'hcp ' + esc(hcp), nr ? esc(nr) : 'Mobil mangler'].filter(Boolean).join(' · ')}</small></div>` +
+            (nr ? `<a href="tel:+${esc(mobil)}" aria-label="Ring ${esc(navn)}, ${esc(nr)}">${svg(IKON.telefon)}</a>` : '') +
+            `</div><details data-k="${esc(sti)}"><summary>Golfrunder${svg(IKON.ned)}</summary>${Object.keys(RUNDER)
+              .map(
+                (d) =>
+                  `<details data-k="${esc(sti)}/${d}"><summary><span>${BANER[RUNDER[d][0]].navn}<small>${cap(dato(+d))}</small></span>${svg(IKON.ned)}</summary><div class="slagfelt">${rundetall(x, d)}</div></details>`,
+              )
+              .join('')}</details></article>`
+          );
         };
         const deltakerliste = (alle) =>
           [...alle]
             .sort((a, b) => a.plass - b.plass)
             .map(deltakerrad)
             .join('');
+        // Nye tall fra databasen skal ikke lukke det som er foldet ut, eller ta et felt noen skriver i
+        const tegnFolk = (alle) => {
+          const folk = $('#folk');
+          if (!folk || folk.contains(document.activeElement)) return;
+          const apne = new Set([...folk.querySelectorAll('[open]')].map((x) => x.dataset.k));
+          folk.innerHTML = deltakerliste(alle);
+          for (const x of folk.querySelectorAll('details')) x.open = apne.has(x.dataset.k);
+        };
+        const FOLKTEKST = 'Trykk på telefonen for å ringe. Du kan bare endre dine egne slag.';
         const deltakerside = () => {
           const topp = tilbake('#forside', 'Forside') + '<h2>Deltakerliste</h2>';
           if (!jeg)
@@ -1838,18 +1937,13 @@
               `<p>Bare for dem som er med på turen. Mobilen husker deg til neste gang.</p><section id="slag">${slagkort(day)}</section>`
             );
           const sist = les('eb28-tavle');
-          hentAlle().then(
-            (alle) => side === 'deltakere' && ($('#folk').innerHTML = deltakerliste(alle)),
-            () =>
-              side === 'deltakere' &&
-              ($('#folkstatus').textContent = sist
+          hentAlle().then(tegnFolk, () => {
+            if ($('#folkstatus'))
+              $('#folkstatus').textContent = sist
                 ? 'Uten nett. Dette er listen sist den ble hentet.'
-                : 'Fikk ikke hentet listen. Sjekk nettet.'),
-          );
-          return (
-            topp +
-            `<p id="folkstatus" role="status">Trykk på et navn for å ringe.</p><div id="folk">${sist ? deltakerliste(sist) : ''}</div>`
-          );
+                : 'Fikk ikke hentet listen. Sjekk nettet.';
+          });
+          return topp + `<p id="folkstatus" role="status">${FOLKTEKST}</p><div id="folk">${sist ? deltakerliste(sist) : ''}</div>`;
         };
         const diverseside = () =>
           '<h2>Diverse</h2><p>Regler, og tips til mat og opplevelser</p>' +
