@@ -171,7 +171,7 @@ PLAN[12].skjul.push('aktivitet','hotell');PLAN[12].hjemreise='Da Nang til Oslo l
 // Faner og felter
 const TABS=[
  {id:'forside',name:'Forside',icon:'<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>',slots:[]},
- {id:'reise',name:'Reise',av:[5,6,7,8,9,10,11],icon:'<path d="M3 13l18-9-6 17-4-7z"/><path d="M11 14l10-10"/>',slots:[
+ {id:'reise',name:'Reise',titler:{4:'Ankomstdag',12:'Avreisedag'},av:[5,6,7,8,9,10,11],icon:'<path d="M3 13l18-9-6 17-4-7z"/><path d="M11 14l10-10"/>',slots:[
   ['fly','Fly og transport','<path d="M3 13l18-9-6 17-4-7z"/>'],
   ['hotell','Overnatting','<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="12" r="1.6"/>'],
   ['info','Praktisk informasjon','<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>']]},
@@ -229,7 +229,7 @@ const draw=()=>{
  const s=$('#days'),b=$('#d'+day);s.scrollLeft=b.offsetLeft-(s.clientWidth-b.offsetWidth)/2;
  const p=PLAN[day]||{};
  $('#view').setAttribute('aria-labelledby','t-'+tab.id);
- $('#view').innerHTML=`<h2>${cap(wd(day,'long'))} ${day}. mars</h2><p>${tab.name}, dag ${day-FIRST+1} av ${DAYS.length}</p>`+(tab.id==='golf'&&p.pic?card(p.pic):'')+(tab.empty&&!tab.slots.some(([k])=>p[k])?`<ul><li class="none">${tab.empty}</li></ul>`:'<ul>'+tab.slots.filter(([k])=>!(p.pic&&k==='bane')&&!p.skjul?.includes(k)&&(p[k]||!['avgang','avreise','runde','hjemreise'].includes(k))).map(([k,n,i])=>`<li class="${p[k]?'set':''}">${svg(i)}<div><h3>${n}</h3><p>${p[k]?esc(p[k]):'Ikke lagt inn ennå'}</p>${(p.lenke?.[k]||(k==='aktivitet'&&!p[k]?[['Se forslag til opplevelser','#opplevelser','Ti steder i og rundt Đà Nẵng']]:[])).map(l=>box(...l)).join('')}</div></li>`).join('')+'</ul>')+nesteGolf();
+ $('#view').innerHTML=`<h2>${tab.titler?.[day]||`${cap(wd(day,'long'))} ${day}. mars`}</h2><p>${tab.name}, dag ${day-FIRST+1} av ${DAYS.length}</p>`+(tab.id==='golf'&&p.pic?card(p.pic):'')+(tab.empty&&!tab.slots.some(([k])=>p[k])?`<ul><li class="none">${tab.empty}</li></ul>`:'<ul>'+tab.slots.filter(([k])=>!(p.pic&&k==='bane')&&!p.skjul?.includes(k)&&(p[k]||!['avgang','avreise','runde','hjemreise'].includes(k))).map(([k,n,i])=>`<li class="${p[k]?'set':''}">${svg(i)}<div><h3>${n}</h3><p>${p[k]?esc(p[k]):'Ikke lagt inn ennå'}</p>${(p.lenke?.[k]||(k==='aktivitet'&&!p[k]?[['Se forslag til opplevelser','#opplevelser','Ti steder i og rundt Đà Nẵng']]:[])).map(l=>box(...l)).join('')}</div></li>`).join('')+'</ul>')+nesteGolf();
 };
 // Neste punkt i programmet, øverst på forsiden. Hvert punkt vises til tiden er ute: minutter etter midnatt i Vietnam (UTC+7).
 // Gardermoen-dagen følger norsk tid (UTC+1). Frokost er utelatt. Aktivitet og middag kommer med når de fylles ut.
