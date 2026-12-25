@@ -416,35 +416,9 @@
         background: light-dark(#fff, #0b3238);
         font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
       }
-      .pic {
-        position: relative;
-      }
-      .pic img {
-        display: block;
-        width: 100%;
-        height: auto;
-        max-height: 420px;
-        object-fit: cover;
-      }
-      .pic small {
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        padding: 3px 10px;
-        border-radius: 10px 0 0;
-        background: #141f1acc;
-        color: #fff;
+      .txt .foto {
+        margin: 12px 0 0;
         font-size: 13px;
-      }
-      .pic b {
-        position: absolute;
-        top: 14px;
-        left: 14px;
-        padding: 5px 14px;
-        border-radius: 20px;
-        background: #141f1a;
-        color: #fff;
-        font-size: 14px;
       }
       .txt {
         padding: 22px 20px 20px;
@@ -1188,7 +1162,7 @@
         const card = (k) => {
           const c = COURSES[k],
             n = Object.values(PLAN).filter((p) => p.pic === k).length;
-          return `<article><div class="pic"><img src="img/${k}.jpg" width="1200" height="630" alt="${PICS[k][0]} på ${c.navn}"><small>${PICS[k][0]} · Foto: ${PICS[k][1]}</small><b>${n} ${n > 1 ? 'runder' : 'runde'}</b></div><div class="txt"><p class="sted">${c.sted}${c.tid ? ' · ' + c.tid : ''}</p><h3>${c.navn}</h3>${c.under ? `<p class="under">${c.under}</p>` : ''}<p>${c.tekst}</p>${box('Banens nettside', c.web)}<dl><div><dt>Par</dt><dd>${c.par}</dd></div><div><dt>${c.lengde || 'Bakerste tee'}</dt><dd>${c.yd} yd</dd></div><div><dt>Design</dt><dd>${c.design}</dd></div></dl></div></article>`;
+          return `<article><div class="txt"><p class="sted">${c.sted}${c.tid ? ' · ' + c.tid : ''} · ${n} ${n > 1 ? 'runder' : 'runde'}</p><h3>${c.navn}</h3>${c.under ? `<p class="under">${c.under}</p>` : ''}<p>${c.tekst}</p>${box('Banens nettside', c.web)}<dl><div><dt>Par</dt><dd>${c.par}</dd></div><div><dt>${c.lengde || 'Bakerste tee'}</dt><dd>${c.yd} yd</dd></div><div><dt>Design</dt><dd>${c.design}</dd></div></dl><p class="foto">Bildet øverst: ${PICS[k][0]} · Foto: ${PICS[k][1]}</p></div></article>`;
         };
         // PLAN: nøkkel = dato i mars, felt = id fra TABS. skjul = felt som ikke vises den dagen, lenke = bokser under et felt
         const golf = (pic, bane, usd) => ({
@@ -1258,11 +1232,10 @@
         PLAN[12].hjemreise = 'Da Nang til Oslo lufthavn Gardermoen\nAvgangstid settes når flyet er bestilt.';
 
         // ---------- Faner ----------
-        // Toppbilde per fane: fil, navn, utsnitt. Program bytter mellom BILDER, andre faner bruker forsidebildet
-        // Fly: Alexandru-Bogdan Ghita, Diverse: Kevin Charit (Unsplash-lisens). Golf: banens eget foto
+        // Toppbilde per fane: fil, navn, utsnitt. Program bytter mellom BILDER, Golf viser dagens bane, andre faner bruker forsidebildet
+        // Fly: Alexandru-Bogdan Ghita, Diverse: Kevin Charit (Unsplash-lisens). Golf: banenes egne foto
         const TOPP = {
             reise: ['fly', 'Rutefly på vei inn for landing i skumringen', '50% 80%'],
-            golf: ['hoiana', 'Hoiana Shores Golf Club langs stranden', '50% 50%'],
             diverse: ['diverse', 'Matvogn og restaurant under lyktene i Hội An', '50% 45%'],
           },
           FORSIDE = ['forside', 'Dragebroen og fyrverkeri over Han-elven i Đà Nẵng om natten', ''];
@@ -1280,7 +1253,7 @@
           ['haivan', 'Hải Vân-passet', '80% 60%'],
         ];
         const forhandslast = (f) => (new Image().src = `img/${f}.jpg`);
-        for (const [f] of Object.values(TOPP)) forhandslast(f);
+        for (const f of [...Object.values(TOPP).map(([f]) => f), ...Object.keys(PICS)]) forhandslast(f);
         const TITLER = { 3: 'Avreisedag', 4: 'Ankomstdag', 12: 'Hjemreise?' }; // overskrift i stedet for dato
         const TABS = [
           { id: 'forside', name: 'Forside', icon: '<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>', slots: [] },
@@ -1421,7 +1394,8 @@
             rekke.scrollLeft = bilde * rekke.clientWidth;
           }
           forrigeFane = tab.id;
-          const [f, navn, utsnitt] = TOPP[tab.id] || FORSIDE,
+          const bane = tab.id === 'golf' && PLAN[day]?.pic,
+            [f, navn, utsnitt] = bane ? [bane, `${PICS[bane][0]} på ${COURSES[bane].navn}`, ''] : TOPP[tab.id] || FORSIDE,
             t = $('#topp'),
             u = `img/${f}.jpg`;
           t.hidden = program;
@@ -1557,8 +1531,7 @@
               if (!d) return;
               valgt = d;
               go();
-              a.scrollTop =
-                r > 0 ? a.scrollTop + $('#view').getBoundingClientRect().top - a.getBoundingClientRect().top - $('#days').offsetHeight : 0;
+              a.scrollTop = 0; // viser bildet av banen
             },
             vis = (r, n) => {
               const d = r && nabo(r);
