@@ -78,7 +78,7 @@ nav button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;border
 </style></head><body>
 <div id="app">
 <header>
-<img src="img/forside.jpg" alt="Dragebroen og fyrverkeri over Han-elven i Đà Nẵng om natten">
+<img id="topp" src="img/forside.jpg" alt="Dragebroen og fyrverkeri over Han-elven i Đà Nẵng om natten">
 <h1>Exotic Bogeys 28</h1><p>Vietnam, 3.–12. mars 2028</p>
 </header>
 <div id="days" role="group" aria-label="Velg dato"></div>
@@ -169,6 +169,11 @@ for(const d of [3,12])((PLAN[d]??={}).skjul??=[]).push('middag');
 // Hjemreise 12. mars. Ikke bestilt ennå
 PLAN[12].skjul.push('aktivitet','hotell');PLAN[12].hjemreise='Da Nang til Oslo lufthavn Gardermoen\nAvgangstid settes når flyet er bestilt.';
 // Faner og felter
+// Toppbilde per fane: fil, beskrivelse, utsnitt. Andre faner bruker forsidebildet.
+// Fly: Alexandru-Bogdan Ghita, Dragebroen: Huong Ho (begge Unsplash-lisens). Golf: banens eget foto
+const TOPP={reise:['fly','Rutefly på vei inn for landing i skumringen','50% 80%'],program:['danang','Dragebroen over Han-elven i Đà Nẵng på dagtid','0% 50%'],golf:['hoiana','Hoiana Shores Golf Club langs stranden','50% 50%']},
+ FORSIDE=['forside','Dragebroen og fyrverkeri over Han-elven i Đà Nẵng om natten',''];
+for(const [f] of Object.values(TOPP))new Image().src=`img/${f}.jpg`;
 const TITLER={3:'Avreisedag',4:'Ankomstdag',12:'Hjemreise?'}; // overskrift i stedet for dato
 const TABS=[
  {id:'forside',name:'Forside',icon:'<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>',slots:[]},
@@ -220,6 +225,7 @@ const nesteGolf=()=>{if(tab.id!=='golf')return '';const d=DAYS.find(d=>d>day&&!t
 const draw=()=>{
  // Datoer som er slått av i fanen (av): vis nærmeste aktive, men husk valget til de andre fanene
  day=tab.av?.includes(valgt)?DAYS.filter(d=>!tab.av.includes(d)).sort((a,b)=>Math.abs(a-valgt)-Math.abs(b-valgt))[0]:valgt;
+ {const [f,alt,pos]=TOPP[tab.id]||FORSIDE,t=$('#topp'),u=`img/${f}.jpg`;if(t.getAttribute('src')!==u)t.src=u;t.alt=alt;t.style.objectPosition=pos}
  const hjem=tab.id==='forside';$('#home').hidden=!hjem;if(!hjem)$('#home').classList.remove('skriv');$('#view').hidden=hjem;$('#days').hidden=hjem||tab.id==='diverse';
  $('#days').classList.toggle('tett',!!tab.av);
  for(const b of $('#days').children){const d=+b.dataset.d,av=!!tab.av?.includes(d),has=!av&&tab.slots.some(([k])=>PLAN[d]?.[k]);b.disabled=av;b.setAttribute('aria-pressed',d===day);b.classList.toggle('ball',tab.id==='program'&&!!PLAN[d]?.runde);b.setAttribute('aria-label',`${wd(d,'long')} ${d}. mars${has?', '+tab.name.toLowerCase()+' lagt inn':''}`)}
