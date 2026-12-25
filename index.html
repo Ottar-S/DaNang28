@@ -1005,7 +1005,7 @@
       #deltakere {
         margin-bottom: 8px;
       }
-      :is(#neste, #tavle, #deltakere, #chat, #tips) .box {
+      :is(#neste, #tavle, #deltakere, #folk, #chat, #tips) .box {
         margin: 0;
         padding: 16px 14px;
       }
@@ -1162,6 +1162,7 @@
           lukk: '<path d="M6 6l12 12M18 6L6 18"/>',
           frem: '<path d="M9 5l7 7-7 7"/>',
           tilbake: '<path d="M15 5l-7 7 7 7"/>',
+          telefon: '<path d="M6 3h3l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',
           grep: '<path d="M5 8h14M5 12h14M5 16h14"/>',
           hus: '<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>',
           transport: '<path d="M3 13l18-9-6 17-4-7z"/>',
@@ -1246,7 +1247,7 @@
           under ||= lenke.includes('google.com/maps') ? 'Google Maps' : new URL(lenke).hostname;
           return `<a class="box" href="${esc(lenke)}"${ny}><span><b>${tekst}</b><small>${under}</small></span>${svg(IKON.pil)}</a>`;
         };
-        // Deltakerlisten er en egen side med egen tilgang. Navn og mobilnumre skal ikke stå i appen. #runde-6 åpner runden 6. mars
+        // Listen Ottar redigerer hos Claude, med egen tilgang. Appen viser en kopi fra databasen. Navn og mobilnumre skal ikke stå i appen
         const DELTAKERLISTE = 'https://claude.ai/artifact/UXphZ5eE1HhHPfdimhEAQx';
         const tilbake = (lenke, navn) => `<a class="til" href="${lenke}">${svg(IKON.tilbake)}Tilbake til ${navn}</a>`;
         // Faktarad nederst i et kort: [navn, verdi]. Rader uten verdi utelates
@@ -1584,7 +1585,7 @@
 
         // ---------- Tilstand ----------
         const today = new Date();
-        // valgt er datoen brukeren har valgt, day er den som vises (nærmeste aktive dato i fanen). side er en underside av Diverse
+        // valgt er datoen brukeren har valgt, day er den som vises (nærmeste aktive dato i fanen). side er en underside av Diverse eller Forside
         let tab = FANER[0],
           side = '',
           day = DAGER.find((d) => iMars(d).toDateString() === today.toDateString()) || FORSTE,
@@ -1596,6 +1597,7 @@
 
         // ---------- Slag: hver spiller fører sine egne ----------
         // Lagres i Firestore, ett dokument per spiller: { navn, runder: { <dato>: { hcp, slag, brutto } } }.
+        // hcp, mobil og plass kommer fra deltakerlisten og kan bare endres med en egen nøkkel.
         // spillere/<landkode og mobilnummer> = { slag: stien til dokumentet }.
         // Reglene i databasen gir bare svar på nummer man alt kan, og bare runder kan endres. Ingen navn eller numre står i appen
         const PROSJEKT = 'danang28-42561',
@@ -1613,6 +1615,9 @@
         const spiller = (sti, d) => ({
           sti,
           navn: d.fields.navn.stringValue,
+          hcp: d.fields.hcp?.stringValue || '',
+          mobil: d.fields.mobil?.stringValue || '',
+          plass: +(d.fields.plass?.integerValue ?? 99),
           runder: Object.fromEntries(
             Object.entries(d.fields.runder?.mapValue.fields || {}).map(([dag, r]) => [
               dag,
@@ -1630,6 +1635,13 @@
           const d = await hent(sti);
           return d && spiller(sti, d);
         };
+        // Alle spillerne ligger ved siden av ens egen, så bare den som er registrert, kan hente dem. Siste svar huskes til det mangler nett
+        const hentAlle = async () => {
+          const { documents = [] } = (await hent(jeg.sti.replace(/\/[^/]+$/, '') + '?pageSize=100')) || {},
+            alle = documents.map((d) => spiller(d.name.split('/documents/')[1], d));
+          lagre('eb28-tavle', alle);
+          return alle;
+        };
         const settJeg = (ny) => lagre('eb28-jeg', (jeg = ny));
         // Norske numre med åtte siffer får 47 foran. Andre må skrives med + eller 00 og landkode
         const nummer = (t) => {
@@ -1642,7 +1654,7 @@
                 ([f, navn, tast]) =>
                   `<label>${navn}<input id="s-${f}" data-f="${f}" data-dag="${dag}" inputmode="${tast}" maxlength="5" autocomplete="off" value="${esc(usendt[dag]?.[f] ?? jeg.runder[dag]?.[f] ?? '')}"></label>`,
               ).join('')}</div><p role="status">${slagstatus()}</p><button type="button" id="bytt">Bytt spiller</button>`
-            : `<h3>Før slag for runden</h3><form novalidate><label>Mobilnummeret ditt<input id="s-nr" type="tel" autocomplete="tel"></label><button>Neste</button></form><p role="status">${slagfeil}</p>`;
+            : `<h3>${side ? 'Se deltakerlisten' : 'Før slag for runden'}</h3><form novalidate><label>Mobilnummeret ditt<input id="s-nr" type="tel" autocomplete="tel"></label><button>Neste</button></form><p role="status">${slagfeil}</p>`;
         const slagstatus = () =>
           slagfeil ||
           (Object.keys(usendt).length
@@ -1655,6 +1667,7 @@
           if (p) p.textContent = jeg ? slagstatus() : slagfeil;
         };
         const tegnSlag = () => {
+          if (side === 'deltakere') return jeg ? tegnSide() : visStatus();
           if ($('#slag') && !$('#slag').contains(document.activeElement)) $('#slag').innerHTML = slagkort(day);
           else visStatus();
         };
@@ -1745,6 +1758,7 @@
           }
           slagfeil = '';
           settJeg(null);
+          lagre('eb28-tavle', null);
           $('#slag').innerHTML = slagkort(day);
         });
         addEventListener('online', sendSlag);
@@ -1797,12 +1811,46 @@
           tilbake('#diverse', 'Diverse') +
           '<h2>Regler og sånn</h2><p>Dette gjelder for golfen på turen.</p>' +
           REGLER.map(([t, l]) => `<h2 class="omr">${t}</h2>${l.map((x) => `<p class="regel">${x}</p>`).join('')}`).join('');
+        // Deltakerlisten: hentes fra databasen etter at mobilnummeret er sjekket, så ingen navn eller numre står i appen
+        const deltakerrad = ({ navn, hcp, mobil }) => {
+          const nr = mobil && '+' + mobil.replace(/^47(\d{3})(\d\d)(\d{3})$/, '47 $1 $2 $3'),
+            tekst = `<span><b>${esc(navn)}</b><small>${[hcp && 'hcp ' + esc(hcp), nr ? esc(nr) : 'Mobil mangler'].filter(Boolean).join(' · ')}</small></span>`;
+          return nr
+            ? `<a class="box" href="tel:+${esc(mobil)}" aria-label="Ring ${esc(navn)}, ${esc(nr)}">${tekst}${svg(IKON.telefon)}</a>`
+            : `<div class="box">${tekst}</div>`;
+        };
+        const deltakerliste = (alle) =>
+          [...alle]
+            .sort((a, b) => a.plass - b.plass)
+            .map(deltakerrad)
+            .join('');
+        const deltakerside = () => {
+          const topp = tilbake('#forside', 'Forside') + '<h2>Deltakerliste</h2>';
+          if (!jeg)
+            return (
+              topp +
+              `<p>Bare for dem som er med på turen. Mobilen husker deg til neste gang.</p><section id="slag">${slagkort(day)}</section>`
+            );
+          const sist = les('eb28-tavle');
+          hentAlle().then(
+            (alle) => side === 'deltakere' && ($('#folk').innerHTML = deltakerliste(alle)),
+            () =>
+              side === 'deltakere' &&
+              ($('#folkstatus').textContent = sist
+                ? 'Uten nett. Dette er listen sist den ble hentet.'
+                : 'Fikk ikke hentet listen. Sjekk nettet.'),
+          );
+          return (
+            topp +
+            `<p id="folkstatus" role="status">Trykk på et navn for å ringe.</p><div id="folk">${sist ? deltakerliste(sist) : ''}</div>`
+          );
+        };
         const diverseside = () =>
           '<h2>Diverse</h2><p>Regler, og tips til mat og opplevelser</p>' +
           box('Regler og sånn', '#regler', 'Føring av slag og leaderboard') +
           box('Restaurantforslag', '#restauranter', 'Åtte steder med booking og kart') +
           box('Opplevelser', '#opplevelser', 'Ti steder det er verdt å besøke i og rundt Đà Nẵng');
-        const SIDER = { regler: regelside, restauranter: matside, opplevelser: oppside };
+        const SIDER = { deltakere: deltakerside, regler: regelside, restauranter: matside, opplevelser: oppside };
         // Disse feltene vises bare når de er fylt ut. Andre tomme felt viser «Ikke lagt inn ennå»
         const BARE_UTFYLT = ['avgang', 'avreise', 'runde', 'hjemreise'];
         const FORSLAG = [['Se forslag til opplevelser', '#opplevelser', 'Ti steder i og rundt Đà Nẵng']];
@@ -1889,8 +1937,8 @@
         const tegnSide = () => {
           // Er datoen slått av i fanen, vises nærmeste aktive. Valget huskes til de andre fanene
           day = aktive().sort((a, b) => Math.abs(a - valgt) - Math.abs(b - valgt))[0];
-          const hjem = tab.id === 'forside',
-            diverse = tab.id === 'diverse';
+          const hjem = tab.id === 'forside' && !side,
+            diverse = tab.id === 'diverse' || !!side; // undersidene har ingen datoer
           $('#home').hidden = !hjem;
           $('#view').hidden = hjem;
           $('#days').hidden = hjem || diverse;
@@ -1947,7 +1995,7 @@
           side = SIDER[navn] ? navn : '';
           if (side === 'opplevelser' && !forrige) fraDag = tab.id === 'program' ? day : 0;
           if (side !== forrige) $('#app').scrollTop = 0;
-          tab = side ? fane('diverse') : fane(GAMLE[navn] || navn) || tab;
+          tab = side ? fane(side === 'deltakere' ? 'forside' : 'diverse') : fane(GAMLE[navn] || navn) || tab;
           if (DAGER.includes(+dag)) valgt = +dag;
           tegnSide();
           if (dag || GAMLE[navn]) skrivAdresse();
@@ -2090,7 +2138,6 @@
                 '</li>'
               : '';
           };
-          // Alle spillerne ligger ved siden av ens egen, så bare den som er registrert, kan hente stillingen
           const visStilling = async () => {
             s.classList.add('liste');
             const klar = EKS || jeg;
@@ -2104,10 +2151,7 @@
             vis();
             if (!klar || EKS) return;
             try {
-              const mappe = jeg.sti.replace(/\/[^/]+$/, ''),
-                { documents = [] } = (await hent(mappe + '?pageSize=100')) || {},
-                spillere = documents.map((d) => spiller(d.name.split('/documents/')[1], d));
-              lagre('eb28-tavle', spillere);
+              const spillere = await hentAlle();
               tegnStilling(spillere);
             } catch {
               const sist = les('eb28-tavle');
@@ -2121,7 +2165,7 @@
             if (aktiv()) {
               $('#tavle').innerHTML = box('Leaderboard', '#leaderboard', 'Stillingen etter rundene som er spilt');
               visStilling();
-            } else if (tab.id === 'forside' && tegn()) vis();
+            } else if (tab.id === 'forside' && !side && tegn()) vis();
           };
           s.addEventListener('click', (e) => {
             if (e.target.textContent === 'Gå til Golf') location.hash = '#golf';
@@ -2571,7 +2615,7 @@
         }
 
         // ---------- Deltakerliste og gruppechat ----------
-        $('#deltakere').innerHTML = box('Deltakerliste', DELTAKERLISTE, 'Navn, mobilnummer og hcp');
+        $('#deltakere').innerHTML = box('Deltakerliste', HOS_CLAUDE ? DELTAKERLISTE : '#deltakere', 'Navn, mobilnummer og hcp');
         $('#chat').innerHTML = box('Exotic bogeys 28', 'https://fb.me/g/6K2XlodLt/0ocjda6o', 'Gruppechat på Facebook');
       }
     </script>
