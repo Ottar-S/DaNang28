@@ -1150,7 +1150,7 @@
           ],
         ];
         const spisested = (m) =>
-          `<article><div class="txt"><p class="sted">${m.adr}</p><h3>${m.navn}</h3>${m.merke ? `<p class="under">${m.merke}</p>` : ''}<p>${m.tekst}</p><p class="gr"><b>For 10 personer:</b> ${m.gr}</p>${m.bok ? box(...m.bok) : ''}${box('Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf)}${box('Vis rute i kart', rute(m.navn + ', ' + m.adr))}<dl><div><dt>Kjøkken</dt><dd>${m.mat}</dd></div>${m.pris ? `<div><dt>Prisnivå</dt><dd>${m.pris}</dd></div>` : ''}<div><dt>Åpent</dt><dd>${m.tid}</dd></div></dl></div></article>`;
+          `<article><div class="txt"><p class="sted">${m.adr}</p><h3>${m.navn}</h3>${m.merke ? `<p class="under">${m.merke}</p>` : ''}<p>${m.tekst}</p><p class="gr"><b>For 10 personer:</b> ${m.gr}</p>${m.bok ? box(...m.bok) : ''}${box('Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf)}${box('Se bilder', kart(`${m.navn}, ${m.adr}, Đà Nẵng`), 'Bilder og omtaler i Google Maps')}${box('Vis rute i kart', rute(m.navn + ', ' + m.adr))}<dl><div><dt>Kjøkken</dt><dd>${m.mat}</dd></div>${m.pris ? `<div><dt>Prisnivå</dt><dd>${m.pris}</dd></div>` : ''}<div><dt>Åpent</dt><dd>${m.tid}</dd></div></dl></div></article>`;
         const tilbake = (u, navn) => `<a class="til" href="${u}">${svg(IKON.tilbake)}Tilbake til ${navn}</a>`;
         const matside = () =>
           tilbake('#diverse', 'Diverse') +
