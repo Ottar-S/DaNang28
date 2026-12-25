@@ -2001,17 +2001,29 @@
             iVietnam = (d, time) => Date.UTC(2028, 2, d, time - 7), // time er klokken i Vietnam
             aktiv = () => !HOS_CLAUDE && naa() >= iVietnam(RUNDEDAGER[0], 17);
           const heltall = (t) => (/^\d+$/.test(t ?? '') ? +t : null);
-          // Netto = brutto - tildelte slag. Stillingen er snittet av netto mot banens par, så runder på ulike baner og ulikt antall runder kan sammenlignes.
-          // En runde teller når dagen er kommet, og både brutto og tildelte slag er ført
+          // Netto = brutto - tildelte slag. Stillingen er snittet av netto mot banens par, og alle runder noen har ført, teller.
+          // En runde er ført når dagen er kommet, og både brutto og tildelte slag er lagt inn. Fra dagen etter får de som mangler den,
+          // det høyeste resultatet noen i gruppen hadde. Da lønner det seg ikke å stå over
           const stilling = (spillere) => {
-            const l = spillere.map(({ sti, navn, runder }) => {
-              const mot = RUNDEDAGER.filter((d) => naa() >= iVietnam(d, 10)).flatMap((d) => {
-                const brutto = heltall(runder[d]?.brutto),
-                  slag = heltall(runder[d]?.slag);
-                return brutto >= 50 && slag !== null ? [{ d, n: brutto - slag - BANER[RUNDER[d][0]].par }] : [];
-              });
-              return { sti, navn, dager: mot.map((x) => x.d), snitt: mot.length ? mot.reduce((a, x) => a + x.n, 0) / mot.length : null };
-            });
+            const l = spillere.map(({ sti, navn, runder }) => ({ sti, navn, runder, mot: [], dager: [], over: 0 }));
+            for (const d of RUNDEDAGER.filter((d) => naa() >= iVietnam(d, 10))) {
+              for (const x of l) {
+                const brutto = heltall(x.runder[d]?.brutto),
+                  slag = heltall(x.runder[d]?.slag);
+                if (brutto < 50 || slag === null) continue;
+                x.dager.push(d);
+                x.mot.push(brutto - slag - BANER[RUNDER[d][0]].par);
+              }
+              const forte = l.filter((x) => x.dager.at(-1) === d);
+              if (!forte.length || naa() < iVietnam(d + 1, 0)) continue;
+              const hoyest = Math.max(...forte.map((x) => x.mot.at(-1)));
+              for (const x of l)
+                if (!forte.includes(x)) {
+                  x.mot.push(hoyest);
+                  x.over++;
+                }
+            }
+            for (const x of l) x.snitt = x.mot.length ? x.mot.reduce((a, n) => a + n, 0) / x.mot.length : null;
             l.sort((a, b) => (a.snitt ?? 1e9) - (b.snitt ?? 1e9) || b.dager.length - a.dager.length || a.navn.localeCompare(b.navn, 'nb'));
             // Likt snitt gir samme plass
             for (const x of l) x.plass = x.snitt === null ? '' : l.findIndex((y) => y.snitt === x.snitt) + 1;
@@ -2034,10 +2046,12 @@
                 l
                   .map(
                     (x) =>
-                      `<li${x.sti === meg ? ' class="meg"' : ''}><span>${x.plass}</span><span>${esc(x.navn)}</span><span>${x.dager.length}</span><b>${x.snitt === null ? '–' : motPar(x.snitt)}</b></li>`,
+                      `<li${x.sti === meg ? ' class="meg"' : ''}><span>${x.plass}</span><span>${esc(x.navn)}</span><span>${x.dager.length}${x.over ? '*' : ''}</span><b>${x.snitt === null ? '–' : motPar(x.snitt)}</b></li>`,
                   )
                   .join('') +
-                '<li class="om">Netto slag mot par, i snitt per runde. Lavest leder.</li>'
+                '<li class="om">Netto slag mot par, i snitt per runde. Lavest leder.' +
+                (l.some((x) => x.over) ? '<br>* Mangler runder. Får rundens høyeste resultat.' : '') +
+                '</li>'
               : '';
           };
           // Alle spillerne ligger ved siden av ens egen, så bare den som er registrert, kan hente stillingen

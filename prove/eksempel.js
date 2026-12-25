@@ -1,4 +1,4 @@
-// Bare til prøvesiden: oppdiktede navn og tall, som om det er kvelden 9. mars 2028. Ingenting hentes fra eller lagres i databasen
+// Bare til prøvesiden: oppdiktede navn og tall, som om det er morgenen 10. mars 2028. Ingenting hentes fra eller lagres i databasen
 {
   const runder = { 4: [94, 18], 6: [97, 20], 7: [92, 19], 9: [93, 18] };
   const tall = [
@@ -14,7 +14,7 @@
     [null, null, 3, 1],
   ];
   window.EKSEMPEL = {
-    naa: Date.UTC(2028, 2, 9, 13),
+    naa: Date.UTC(2028, 2, 10, 1),
     jeg: 'eks/3',
     spillere: tall.map((t, i) => ({
       sti: 'eks/' + i,
