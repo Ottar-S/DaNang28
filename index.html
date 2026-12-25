@@ -806,6 +806,11 @@
         text-decoration: underline;
         text-underline-offset: 3px;
       }
+      #view .regel {
+        margin: 0 0 12px;
+        color: var(--ink);
+        line-height: 1.5;
+      }
       .kalk label {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -1761,11 +1766,43 @@
           (t) =>
             `<button id="t-${t.id}" role="tab" aria-controls="${t.id === 'forside' ? 'home' : 'view'}" data-t="${t.id}">${svg(t.icon)}${t.name}</button>`,
         ).join('');
+        // Regler og sånn: [overskrift, avsnitt]. Bare det som er avtalt, og som appen regner etter
+        const REGLER = [
+          [
+            'Føre slag',
+            [
+              'Åpne Golf og velg dagen. Skriv inn mobilnummeret ditt første gang, så husker mobilen deg.',
+              'Før inn hcp, tildelte slag og brutto slag etter runden. Du fører bare dine egne slag.',
+              'Runden teller når både brutto slag og tildelte slag er ført.',
+            ],
+          ],
+          [
+            'Leaderboard',
+            [
+              'Netto er brutto slag minus tildelte slag. Resultatet for en runde er netto mot banens par.',
+              'Alle rundene teller. Snittet av resultatene avgjør, og lavest snitt leder.',
+              'Eksempel med par 72: Brutto 88 og 15 tildelte slag gir netto 73, altså +1. Blir neste runde +5, er snittet +3.',
+              'Leaderboarden vises når appen åpnes, fra første golfrunde er ferdig 4. mars.',
+            ],
+          ],
+          [
+            'Stå over en runde',
+            [
+              'Mangler du en runde, får du det høyeste resultatet noen hadde den runden, pluss ett slag. Det skjer dagen etter runden, og rettes hvis du fører slagene senere.',
+              'En stjerne bak antall runder viser at spilleren mangler én eller flere runder. Har ingen ført runden, teller den ikke.',
+            ],
+          ],
+        ];
+        const regelside = () =>
+          tilbake('#diverse', 'Diverse') +
+          '<h2>Regler og sånn</h2><p>Dette gjelder for golfen på turen.</p>' +
+          REGLER.map(([t, l]) => `<h2 class="omr">${t}</h2>${l.map((x) => `<p class="regel">${x}</p>`).join('')}`).join('');
         const diverseside = () =>
-          '<h2>Diverse</h2><p>Tips til mat og opplevelser</p>' +
+          '<h2>Diverse</h2><p>Regler, og tips til mat og opplevelser</p>' +
+          box('Regler og sånn', '#regler', 'Føring av slag og leaderboard') +
           box('Restaurantforslag', '#restauranter', 'Åtte steder med booking og kart') +
           box('Opplevelser', '#opplevelser', 'Ti steder det er verdt å besøke i og rundt Đà Nẵng');
-        const SIDER = { restauranter: matside, opplevelser: oppside };
+        const SIDER = { regler: regelside, restauranter: matside, opplevelser: oppside };
         // Disse feltene vises bare når de er fylt ut. Andre tomme felt viser «Ikke lagt inn ennå»
         const BARE_UTFYLT = ['avgang', 'avreise', 'runde', 'hjemreise'];
         const FORSLAG = [['Se forslag til opplevelser', '#opplevelser', 'Ti steder i og rundt Đà Nẵng']];
