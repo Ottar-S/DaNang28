@@ -2,37 +2,116 @@
 <html lang="nb">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
     <title>Exotic Bogeys 28</title>
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
+    <!-- Vises på GitHub-adressen mens appen er stengt. Samme splash som i appen, men uten vei videre -->
     <style>
-      body {
-        margin: 0;
-        min-height: 100vh;
-        min-height: 100dvh;
-        display: grid;
-        place-content: center;
-        padding: 24px;
+      * {
         box-sizing: border-box;
-        text-align: center;
-        background: #04343a;
+        min-width: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        padding: 24px 16px max(40px, env(safe-area-inset-bottom));
+        background:
+          linear-gradient(transparent 35%, #0a1138e6 68%, #0a1138),
+          url(img/forside.jpg) 38% 50% / cover #0a1138;
         color: #fff;
-        font: 18px/1.5 system-ui, sans-serif;
+        font:
+          17px/1.5 'Be Vietnam Pro',
+          system-ui,
+          sans-serif;
+        text-align: center;
+        text-shadow: 0 1px 8px #0a1138;
       }
       h1 {
-        margin: 0 0 8px;
-        font-size: 32px;
-        line-height: 1.2;
+        margin: 0;
+        font-size: clamp(32px, 9.5vw, 56px);
+        line-height: 1.15;
+        letter-spacing: -0.02em;
       }
       p {
+        margin: 6px 0 0;
+      }
+      dl:not([hidden]) {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+        max-width: 520px;
+        margin: 24px 0;
+      }
+      dl div {
+        display: flex;
+        flex-direction: column-reverse;
+      }
+      dl div + div {
+        border-left: 1px solid #ffffff40;
+      }
+      dd {
         margin: 0;
+        color: #ffd23f;
+        font-size: clamp(44px, 14vw, 72px);
+        font-weight: 700;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+      dt {
+        font-size: 15px;
+      }
+      @media (max-height: 480px) {
+        dl {
+          margin: 12px 0;
+        }
+        dd {
+          font-size: 44px;
+        }
       }
     </style>
   </head>
   <body>
-    <main>
-      <h1>Exotic Bogeys 28</h1>
-      <p>Appen er stengt for øyeblikket.</p>
-    </main>
+    <h1>Exotic Bogeys 28</h1>
+    <p id="om" hidden>Avreise til Vietnam om</p>
+    <dl id="tall" hidden></dl>
+    <p>Appen er stengt for øyeblikket.</p>
+    <script>
+      // Hele kalenderdager til avreisen 3. mars 2028. Fra avreisedagen vises bare at appen er stengt
+      const AVREISE = new Date(2028, 2, 3);
+      const nedtelling = () => {
+        const n = new Date(),
+          // Samme dato m måneder fram, eller siste dag i måneden hvis datoen ikke finnes
+          fram = (m) => {
+            const siste = new Date(n.getFullYear(), n.getMonth() + m + 1, 0).getDate();
+            return new Date(n.getFullYear(), n.getMonth() + m, Math.min(n.getDate(), siste));
+          };
+        if (fram(0) >= AVREISE) return [];
+        let m = 0;
+        while (fram(m + 1) <= AVREISE) m++;
+        const dager = Math.round((AVREISE - fram(m)) / 864e5);
+        return [
+          [Math.floor(m / 12), 'år', 'år'],
+          [m % 12, 'måned', 'måneder'],
+          [Math.floor(dager / 7), 'uke', 'uker'],
+          [dager % 7, 'dag', 'dager'],
+        ];
+      };
+      const tegn = () => {
+        const l = nedtelling(),
+          tall = document.getElementById('tall');
+        document.getElementById('om').hidden = tall.hidden = !l.length;
+        tall.innerHTML = l.map(([n, en, flere]) => `<div><dt>${n === 1 ? en : flere}</dt><dd>${n}</dd></div>`).join('');
+      };
+      document.addEventListener('visibilitychange', tegn);
+      tegn();
+    </script>
   </body>
 </html>
