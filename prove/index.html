@@ -2003,7 +2003,7 @@
           const heltall = (t) => (/^\d+$/.test(t ?? '') ? +t : null);
           // Netto = brutto - tildelte slag. Stillingen er snittet av netto mot banens par, og alle runder noen har ført, teller.
           // En runde er ført når dagen er kommet, og både brutto og tildelte slag er lagt inn. Fra dagen etter får de som mangler den,
-          // det høyeste resultatet noen i gruppen hadde. Da lønner det seg ikke å stå over
+          // det høyeste resultatet noen i gruppen hadde, pluss ett slag. Da lønner det seg ikke å stå over
           const stilling = (spillere) => {
             const l = spillere.map(({ sti, navn, runder }) => ({ sti, navn, runder, mot: [], dager: [], over: 0 }));
             for (const d of RUNDEDAGER.filter((d) => naa() >= iVietnam(d, 10))) {
@@ -2016,10 +2016,10 @@
               }
               const forte = l.filter((x) => x.dager.at(-1) === d);
               if (!forte.length || naa() < iVietnam(d + 1, 0)) continue;
-              const hoyest = Math.max(...forte.map((x) => x.mot.at(-1)));
+              const straff = Math.max(...forte.map((x) => x.mot.at(-1))) + 1;
               for (const x of l)
                 if (!forte.includes(x)) {
-                  x.mot.push(hoyest);
+                  x.mot.push(straff);
                   x.over++;
                 }
             }
@@ -2050,7 +2050,7 @@
                   )
                   .join('') +
                 '<li class="om">Netto slag mot par, i snitt per runde. Lavest leder.' +
-                (l.some((x) => x.over) ? '<br>* Mangler runder. Får rundens høyeste resultat.' : '') +
+                (l.some((x) => x.over) ? '<br>* Mangler runder. Får rundens høyeste + 1 slag.' : '') +
                 '</li>'
               : '';
           };

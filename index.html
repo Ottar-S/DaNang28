@@ -278,6 +278,67 @@
         color: #fff;
         font-size: 15px;
       }
+      /* Leaderboard: samme splash, med stillingen i stedet for nedtellingen */
+      #splash:not(.liste) ol,
+      #splash.liste dl {
+        display: none;
+      }
+      #splash.liste {
+        background:
+          linear-gradient(#0a113899, #0a1138f2 30%, var(--sea)),
+          url(img/forside.jpg) 38% 50% / cover var(--sea);
+      }
+      #splash.liste p {
+        margin-bottom: 12px;
+      }
+      #stilling {
+        width: 100%;
+        max-width: 520px;
+        min-height: 0;
+        margin: 0 0 20px;
+        padding: 0;
+        overflow-y: auto;
+        list-style: none;
+        text-align: left;
+      }
+      #stilling li {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) 58px 58px;
+        align-items: center;
+        min-height: 35px;
+        padding: 4px 10px 4px 6px;
+        border-top: 1px solid #ffffff33;
+        font-size: 16px;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+      }
+      #stilling .hode {
+        min-height: 26px;
+        border: 0;
+        font-size: 13px;
+      }
+      #stilling li > :nth-child(n + 3) {
+        text-align: right;
+      }
+      #stilling b {
+        color: var(--hot);
+        font-size: 18px;
+      }
+      #stilling .hode b {
+        color: inherit;
+        font-size: inherit;
+        font-weight: inherit;
+      }
+      #stilling .meg {
+        border-radius: 10px;
+        background: #ffffff26;
+        font-weight: 600;
+      }
+      #stilling .om {
+        display: block;
+        padding-top: 10px;
+        font-size: 14px;
+      }
       #splash button {
         min-height: 52px;
         padding: 0 32px;
@@ -935,11 +996,11 @@
         }
       }
       /* ---------- Forside og Opplevelser ---------- */
-      #neste:not(:empty),
+      :is(#neste, #tavle):not(:empty),
       #deltakere {
         margin-bottom: 8px;
       }
-      :is(#neste, #deltakere, #chat, #tips) .box {
+      :is(#neste, #tavle, #deltakere, #chat, #tips) .box {
         margin: 0;
         padding: 16px 14px;
       }
@@ -1016,11 +1077,13 @@
         <h2 id="splash-h">Exotic Bogeys 28</h2>
         <p>Avreise til Vietnam om</p>
         <dl></dl>
+        <ol id="stilling"></ol>
         <button type="button">Gå til appen</button>
       </dialog>
       <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
       <main id="home" role="tabpanel" aria-labelledby="t-forside" hidden>
         <div id="neste"></div>
+        <div id="tavle"></div>
         <div id="deltakere"></div>
         <div id="chat"></div>
         <section id="valuta" aria-labelledby="valuta-h">
@@ -1909,25 +1972,141 @@
           const lukk = () => {
               if (!s.open || s.classList.contains('ut')) return;
               s.classList.add('ut');
-              setTimeout(() => s.close(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350);
+              setTimeout(
+                () => {
+                  s.close();
+                  s.classList.remove('ut');
+                },
+                matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350,
+              );
             },
             tegn = () => {
               const l = nedtelling();
               if (l)
                 $('#splash dl').innerHTML = l.map(([n, en, flere]) => `<div><dt>${n === 1 ? en : flere}</dt><dd>${n}</dd></div>`).join('');
               return l;
+            },
+            vis = () => {
+              if (s.open) return;
+              s.showModal();
+              s.focus();
             };
-          if (tab.id === 'forside' && tegn()) {
-            s.showModal();
-            s.focus();
-            s.addEventListener('click', lukk);
-            s.addEventListener('cancel', (e) => {
-              e.preventDefault();
-              lukk();
-            });
-            addEventListener('hashchange', lukk);
-            document.addEventListener('visibilitychange', () => tegn() || lukk());
-          }
+
+          // Leaderboard: tar over for nedtellingen når første golfrunde er ferdig, og vises hver gang appen åpnes.
+          // window.EKSEMPEL = { naa, jeg, spillere } finnes bare på prøvesiden
+          const EKS = window.EKSEMPEL,
+            naa = () => EKS?.naa ?? Date.now(),
+            RUNDEDAGER = Object.keys(RUNDER).map(Number),
+            iVietnam = (d, time) => Date.UTC(2028, 2, d, time - 7), // time er klokken i Vietnam
+            aktiv = () => !HOS_CLAUDE && naa() >= iVietnam(RUNDEDAGER[0], 17);
+          const heltall = (t) => (/^\d+$/.test(t ?? '') ? +t : null);
+          // Netto = brutto - tildelte slag. Stillingen er snittet av netto mot banens par, og alle runder noen har ført, teller.
+          // En runde er ført når dagen er kommet, og både brutto og tildelte slag er lagt inn. Fra dagen etter får de som mangler den,
+          // det høyeste resultatet noen i gruppen hadde, pluss ett slag. Da lønner det seg ikke å stå over
+          const stilling = (spillere) => {
+            const l = spillere.map(({ sti, navn, runder }) => ({ sti, navn, runder, mot: [], dager: [], over: 0 }));
+            for (const d of RUNDEDAGER.filter((d) => naa() >= iVietnam(d, 10))) {
+              for (const x of l) {
+                const brutto = heltall(x.runder[d]?.brutto),
+                  slag = heltall(x.runder[d]?.slag);
+                if (brutto < 50 || slag === null) continue;
+                x.dager.push(d);
+                x.mot.push(brutto - slag - BANER[RUNDER[d][0]].par);
+              }
+              const forte = l.filter((x) => x.dager.at(-1) === d);
+              if (!forte.length || naa() < iVietnam(d + 1, 0)) continue;
+              const straff = Math.max(...forte.map((x) => x.mot.at(-1))) + 1;
+              for (const x of l)
+                if (!forte.includes(x)) {
+                  x.mot.push(straff);
+                  x.over++;
+                }
+            }
+            for (const x of l) x.snitt = x.mot.length ? x.mot.reduce((a, n) => a + n, 0) / x.mot.length : null;
+            l.sort((a, b) => (a.snitt ?? 1e9) - (b.snitt ?? 1e9) || b.dager.length - a.dager.length || a.navn.localeCompare(b.navn, 'nb'));
+            // Likt snitt gir samme plass
+            for (const x of l) x.plass = x.snitt === null ? '' : l.findIndex((y) => y.snitt === x.snitt) + 1;
+            return l;
+          };
+          const motPar = (n) => {
+            const t = Math.abs(n).toLocaleString('nb-NO', { maximumFractionDigits: 1 });
+            return t === '0' ? '0' : (n > 0 ? '+' : '−') + t;
+          };
+          const tegnStilling = (spillere, melding) => {
+            const l = spillere ? stilling(spillere) : [],
+              n = new Set(l.flatMap((x) => x.dager)).size,
+              meg = EKS ? EKS.jeg : jeg?.sti;
+            $('#splash-h').textContent = 'Leaderboard';
+            $('#splash p').textContent =
+              (EKS ? 'Eksempel med oppdiktede tall. ' : '') +
+              (melding || (n ? `Stillingen etter ${n} av ${RUNDEDAGER.length} runder` : 'Ingen har ført slag ennå'));
+            $('#stilling').innerHTML = n
+              ? '<li class="hode"><span></span><span>Spiller</span><span>Runder</span><b>Snitt</b></li>' +
+                l
+                  .map(
+                    (x) =>
+                      `<li${x.sti === meg ? ' class="meg"' : ''}><span>${x.plass}</span><span>${esc(x.navn)}</span><span>${x.dager.length}${x.over ? '*' : ''}</span><b>${x.snitt === null ? '–' : motPar(x.snitt)}</b></li>`,
+                  )
+                  .join('') +
+                '<li class="om">Netto slag mot par, i snitt per runde. Lavest leder.' +
+                (l.some((x) => x.over) ? '<br>* Mangler runder. Får rundens høyeste + 1 slag.' : '') +
+                '</li>'
+              : '';
+          };
+          // Alle spillerne ligger ved siden av ens egen, så bare den som er registrert, kan hente stillingen
+          const visStilling = async () => {
+            s.classList.add('liste');
+            const klar = EKS || jeg;
+            s.querySelector('button').textContent = klar ? 'Gå til appen' : 'Gå til Golf';
+            if (!klar) tegnStilling(null, 'Skriv inn mobilnummeret ditt under Golf for å se stillingen');
+            else if (EKS) tegnStilling(EKS.spillere);
+            else {
+              const sist = les('eb28-tavle');
+              tegnStilling(sist, sist ? '' : 'Henter stillingen …');
+            }
+            vis();
+            if (!klar || EKS) return;
+            try {
+              const mappe = jeg.sti.replace(/\/[^/]+$/, ''),
+                { documents = [] } = (await hent(mappe + '?pageSize=100')) || {},
+                spillere = documents.map((d) => spiller(d.name.split('/documents/')[1], d));
+              lagre('eb28-tavle', spillere);
+              tegnStilling(spillere);
+            } catch {
+              const sist = les('eb28-tavle');
+              tegnStilling(
+                sist,
+                sist ? 'Uten nett. Dette er stillingen sist den ble hentet' : 'Fikk ikke hentet stillingen. Sjekk nettet.',
+              );
+            }
+          };
+          const visSplash = () => {
+            if (aktiv()) {
+              $('#tavle').innerHTML = box('Leaderboard', '#leaderboard', 'Stillingen etter rundene som er spilt');
+              visStilling();
+            } else if (tab.id === 'forside' && tegn()) vis();
+          };
+          s.addEventListener('click', (e) => {
+            if (e.target.textContent === 'Gå til Golf') location.hash = '#golf';
+            lukk();
+          });
+          s.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            lukk();
+          });
+          addEventListener('hashchange', lukk);
+          $('#tavle').addEventListener('click', (e) => {
+            e.preventDefault();
+            if (e.target.closest('a')) visStilling();
+          });
+          // Appen blir ofte liggende åpen på mobilen. Etter en halvtime borte regnes det som å åpne den på nytt
+          let borte = 0;
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) borte = Date.now();
+            else if (aktiv() && Date.now() - borte > 18e5) visSplash();
+            else if (s.open && !s.classList.contains('liste') && !tegn()) lukk();
+          });
+          visSplash();
         }
 
         // ---------- Golf: rull til neste eller forrige golfdag ----------
