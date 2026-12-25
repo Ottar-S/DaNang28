@@ -169,13 +169,14 @@ for(const d of [3,12])((PLAN[d]??={}).skjul??=[]).push('middag');
 // Hjemreise 12. mars. Ikke bestilt ennå
 PLAN[12].skjul.push('aktivitet','hotell');PLAN[12].hjemreise='Da Nang til Oslo lufthavn Gardermoen\nAvgangstid settes når flyet er bestilt.';
 // Faner og felter
+const TITLER={3:'Avreisedag',4:'Ankomstdag',12:'Avreisedag'}; // overskrift i stedet for dato
 const TABS=[
  {id:'forside',name:'Forside',icon:'<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>',slots:[]},
- {id:'reise',name:'Reise',titler:{4:'Ankomstdag',12:'Avreisedag'},av:[5,6,7,8,9,10,11],icon:'<path d="M3 13l18-9-6 17-4-7z"/><path d="M11 14l10-10"/>',slots:[
+ {id:'reise',name:'Reise',titler:TITLER,av:[5,6,7,8,9,10,11],icon:'<path d="M3 13l18-9-6 17-4-7z"/><path d="M11 14l10-10"/>',slots:[
   ['fly','Fly og transport','<path d="M3 13l18-9-6 17-4-7z"/>'],
   ['hotell','Overnatting','<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="12" r="1.6"/>'],
   ['info','Praktisk informasjon','<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>']]},
- {id:'program',name:'Program',icon:'<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',slots:[
+ {id:'program',name:'Program',titler:TITLER,icon:'<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',slots:[
   ['avgang','Avreise fra Gardermoen','<path d="M3 13l18-9-6 17-4-7z"/><path d="M11 14l10-10"/>'],
   ['frokost','Frokost på hotellet','<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.500a2.500 2.500 0 0 1 0 5H16M8 3v3M12 3v3"/>'],
   ['avreise','Avreise til golf','<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="17" r="1.800"/><circle cx="16.500" cy="17" r="1.800"/>'],
