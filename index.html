@@ -402,6 +402,7 @@
         text-align: center;
         cursor: pointer;
         outline: 0;
+        isolation: isolate;
         overflow: hidden;
         transition:
           opacity 0.35s,
@@ -463,9 +464,6 @@
         display: none;
       }
       /* Mørkt slør over bildet bak leaderboarden og mobilnummeret, tones inn mens innholdet glir */
-      #splash {
-        isolation: isolate;
-      }
       #splash::after {
         position: absolute;
         z-index: -1;
@@ -1658,7 +1656,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798300340';
+        const VERSJON = '1798300793';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1774,6 +1772,7 @@
         const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
         const svg = (p) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
         const samlet = (innhold) => `<span style="white-space:nowrap">${innhold}</span>`; // holdes samlet på én linje
+        const rolig = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // mobilen er satt til mindre bevegelse
         // Lagring på enheten. Kan være sperret i nettleseren, og da går appen videre uten
         const les = (k) => {
             try {
@@ -1893,7 +1892,7 @@
           under ||= lenke.includes('google.com/maps') ? 'Google Maps' : new URL(lenke).hostname;
           return `<a class="box" href="${esc(lenke)}"${ny}><span><b>${tekst}</b><small>${under}</small></span>${svg(IKON.pil)}</a>`;
         };
-        // Listen Ottar redigerer hos Claude, med egen tilgang. Appen viser en kopi fra databasen. Navn og mobilnumre skal ikke stå i appen
+        // Den gamle listen hos Claude, med egen tilgang. Brukes bare i utgaven der, som ikke når databasen
         const DELTAKERLISTE = 'https://claude.ai/artifact/UXphZ5eE1HhHPfdimhEAQx';
         const tilbake = (lenke, navn) => `<a class="til" href="${lenke}">${svg(IKON.tilbake)}Tilbake til ${navn}</a>`;
         // Faktarad nederst i et kort: [navn, verdi]. Rader uten verdi utelates
@@ -2243,9 +2242,9 @@
 
         // ---------- Slag: hver spiller fører sine egne ----------
         // Lagres i Firestore, ett dokument per spiller: { navn, runder: { <dato>: { hcp, slag, brutto } } }.
-        // hcp, mobil og plass kommer fra deltakerlisten og kan bare endres med en egen nøkkel.
+        // hcp, mobil og plass endres i deltakerlisten, med en egen nøkkel.
         // spillere/<landkode og mobilnummer> = { slag: stien til dokumentet }.
-        // Reglene i databasen gir bare svar på nummer man alt kan, og bare runder kan endres. Ingen navn eller numre står i appen
+        // Reglene i databasen gir bare svar på nummer man alt kan, og bare runder kan endres uten nøkkel. Ingen navn eller numre står i appen
         const PROSJEKT = 'danang28-42561',
           STENGT = false, // settes til true når appen stenges. Da vises bare nedtellingen og leaderboarden
           HOS_CLAUDE = /claude/.test(location.hostname), // utgaven hos Claude når ikke databasen, så der er det ingen føring av slag
@@ -2714,7 +2713,6 @@
                 `${redigerer.navn} kan nå føre slag fra en ny mobil. Den første som fører, blir den som gjelder.`;
             });
         });
-        addEventListener('hashchange', () => rediger.close());
         $('#view').addEventListener('click', (e) => {
           const { endre, igjen } = e.target.dataset;
           if (igjen !== undefined) {
@@ -2935,7 +2933,10 @@
             $('#t-' + tab.id).focus();
           }
         });
-        addEventListener('hashchange', lesAdresse);
+        addEventListener('hashchange', () => {
+          for (const d of document.querySelectorAll('#valuta, #norge, #rediger')) d.close();
+          lesAdresse();
+        });
         lesAdresse();
 
         // ---------- Splash: nedtelling til avreise ----------
@@ -2969,7 +2970,7 @@
                   s.close();
                   s.classList.remove('ut');
                 },
-                matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350,
+                rolig() ? 0 : 350,
               );
             },
             tegn = () => {
@@ -3191,10 +3192,8 @@
             tegnStilling(sist, sist ? '' : 'Henter stillingen …');
             vis();
             try {
-              const spillere = await hentAlle();
-              tegnStilling(spillere);
+              tegnStilling(await hentAlle());
             } catch {
-              const sist = les('eb28-tavle');
               tegnStilling(
                 sist,
                 sist ? 'Uten nett. Dette er stillingen sist den ble hentet' : 'Fikk ikke hentet stillingen. Sjekk nettet.',
@@ -3223,11 +3222,12 @@
               return () => l.forEach((a) => a.cancel());
             },
             INN = [450, 'cubic-bezier(0.2, 0.8, 0.3, 1)'],
-            overgang = async (f, neste) => {
+            // bevegelse kjøres med neste inni. Uten bevegelse kjøres bare neste
+            overgang = async (bevegelse, neste) => {
               while (glir) await new Promise((r) => setTimeout(r, 50));
-              if (matchMedia('(prefers-reduced-motion: reduce)').matches) return neste();
+              if (rolig()) return neste();
               glir = true;
-              await f(neste);
+              await bevegelse();
               glir = false;
             };
           // Det som vises, glir opp og ut, og det neste kommer inn nedenfra
@@ -3271,7 +3271,7 @@
             await skyv(() => {
               s.classList.remove('nr');
               tastatur();
-              if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+              if (rolig()) return;
               s.classList.add('nrut');
               f.style.top = topp + 'px';
               f.animate(
@@ -3595,7 +3595,6 @@
           });
           n.addEventListener('click', (e) => e.target.closest('a') || n.close());
           n.addEventListener('close', () => clearInterval(gang));
-          addEventListener('hashchange', () => n.close());
           document.addEventListener('visibilitychange', () => {
             if (document.hidden || !n.open) return;
             tikk();
@@ -3676,8 +3675,8 @@
             gyldig = (k) => k?.nok > 3 && k.nok < 40 && k.vnd > 5000 && k.vnd < 200000;
           let egen = null,
             hentet = null,
-            sist = 'nok', // starter alltid på 100 kroner
-            tekst = '100';
+            sist, // feltet som sist ble skrevet i, og det som står der
+            tekst;
           {
             const l = les(LAGER);
             if (l?.nok > 0 && l?.vnd > 0) egen = { nok: +l.nok, vnd: +l.vnd };
@@ -3791,33 +3790,22 @@
             inn('k', 'nok').value = fmt(k.nok, 4);
             inn('k', 'vnd').value = fmt(k.vnd, 2);
           };
-          const start = (d) => {
-            if (d?.v === 2 && F.includes(d.sist) && typeof d.tekst === 'string') {
-              sist = d.sist;
-              tekst = d.tekst;
-            }
-            inn('v', sist).value = tekst;
-            fyll();
-            info();
+          const nullstill = () => {
+            sist = 'nok';
+            inn('v', sist).value = tekst = '100';
             regn();
           };
           // Etter en halvtime borte regnes det som å åpne appen på nytt
           let borte = Date.now();
           document.addEventListener('visibilitychange', () => {
             if (document.hidden) borte = Date.now();
-            else if (Date.now() - borte > 18e5 && !felter.contains(document.activeElement)) {
-              sist = 'nok';
-              inn('v', sist).value = tekst = '100';
-              regn();
-            }
+            else if (Date.now() - borte > 18e5 && !felter.contains(document.activeElement)) nullstill();
           });
           // Åpnes med dongseddelen på forsiden, og starter på 100 kroner hver gang
           const d = $('#valuta');
           d.querySelector('.lukk').innerHTML = svg(IKON.lukk);
           $('#dong').addEventListener('click', () => {
-            sist = 'nok';
-            inn('v', sist).value = tekst = '100';
-            regn();
+            nullstill();
             $('#k-svar').hidden = true;
             d.classList.remove('skriv');
             d.showModal();
@@ -3827,7 +3815,6 @@
           d.addEventListener('focusout', senk);
           visualViewport?.addEventListener('resize', () => felter.contains(document.activeElement?.closest('input')) && visFelt());
           d.querySelector('details').addEventListener('toggle', (e) => e.target.open && e.target.scrollIntoView({ block: 'nearest' }));
-          addEventListener('hashchange', () => d.close());
           for (const f of F) {
             const e = inn('v', f);
             e.addEventListener('input', () => {
@@ -3960,10 +3947,9 @@
           }
           ordne();
           $('#k-hent').addEventListener('click', () => hent(true));
-          start();
-          const hot = window.claude?.hot;
-          hot?.snapshot?.(() => ({ v: 2, sist, tekst }));
-          hot?.ready?.(start);
+          fyll();
+          info();
+          nullstill();
           hent(false);
         }
 
