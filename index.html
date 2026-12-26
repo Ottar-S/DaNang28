@@ -1313,7 +1313,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798281846';
+        const VERSJON = '1798282238';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1359,7 +1359,7 @@
         <p id="stengt" hidden>Appen er stengt for øyeblikket.</p>
         <form id="innsjekk" novalidate>
           <p>Skriv inn mobilnummeret ditt, så kjenner appen deg igjen.</p>
-          <input type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="Mobilnummer" />
+          <input type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="8 siffer" />
           <p role="status"></p>
           <button>Neste</button>
         </form>
@@ -1932,18 +1932,17 @@
           return alle;
         };
         const settJeg = (ny) => lagre('eb28-jeg', (jeg = ny));
-        // Norske numre med åtte siffer får 47 foran. Andre må skrives med + eller 00 og landkode
-        const nummer = (t) => {
-          const n = t.replace(/[^\d+]/g, '').replace(/^(\+|00)/, '');
-          return /^\d{8}$/.test(n) ? '47' + n : /^\d{9,15}$/.test(n) ? n : '';
-        };
+        // Norsk mobilnummer med åtte siffer. Landkode og mellomrom fjernes, så det mobilen fyller inn selv, også virker
+        const nummer = (t) =>
+          t
+            .replace(/\D/g, '')
+            .replace(/^(00)?47(?=[49]\d{6,7}$)/, '')
+            .slice(0, 8);
         // Registrering: mobilnummeret slås opp i databasen. meld viser hvordan det går, og er tom når det er i orden. Svarer true når nummeret er ukjent
         const registrer = async (felt, meld) => {
-          const nr = nummer(felt.value);
-          meld(nr ? 'Sjekker …' : 'Skriv inn et mobilnummer med åtte siffer.');
-          if (!nr) return;
+          meld('Sjekker …');
           try {
-            const oppslag = await hent('spillere/' + nr),
+            const oppslag = await hent('spillere/47' + felt.value),
               funnet = oppslag && (await hentSpiller(oppslag.fields.slag.stringValue));
             if (funnet) {
               settJeg(funnet);
@@ -2533,17 +2532,19 @@
             s.classList.add('nr');
             $('#splash-h').textContent = 'Hvem er du?';
             $('#innsjekk').reset();
-            $('#innsjekk button').disabled = false;
+            $('#innsjekk button').disabled = true;
             $('#innsjekk [role=status]').textContent = '';
             vis();
           };
-          $('#innsjekk').addEventListener('input', () => {
-            $('#innsjekk button').disabled = false;
+          $('#innsjekk').addEventListener('input', (e) => {
+            const nr = nummer(e.target.value);
+            if (nr !== e.target.value) e.target.value = nr;
+            $('#innsjekk button').disabled = nr.length < 8;
             $('#innsjekk [role=status]').textContent = '';
           });
           $('#innsjekk').addEventListener('submit', async (e) => {
             e.preventDefault();
-            // Knappen er inaktiv mens nummeret sjekkes, og til det endres hvis det ikke står på listen
+            // Knappen er inaktiv til alle åtte sifrene er skrevet, mens nummeret sjekkes, og til det endres hvis det ikke står på listen
             const knapp = $('#innsjekk button');
             knapp.disabled = true;
             knapp.disabled = !!(await registrer($('#innsjekk input'), (t) => ($('#innsjekk [role=status]').textContent = t)));
