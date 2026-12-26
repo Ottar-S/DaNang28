@@ -320,8 +320,19 @@
       #pall .meg {
         color: var(--hot);
       }
-      #pall .ledig {
-        font-weight: 400;
+      #pall .tippet {
+        display: flex;
+        justify-content: center;
+        align-items: baseline;
+        gap: 3px;
+      }
+      #pall i {
+        flex: none;
+        color: var(--hot);
+        font-size: 36px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 1;
       }
       #pall b {
         display: block;
@@ -2297,8 +2308,9 @@
             const t = Math.abs(n).toLocaleString('nb-NO', { maximumFractionDigits: 1 });
             return t === '0' ? '0' : (n > 0 ? '+' : '−') + t;
           };
-          // Trinnene på pallen. Bare de som har ført minst én runde selv, kommer på pallen. Returnerer resten, som listes under
-          const tegnPall = (l) => {
+          // Trinnene på pallen. Bare de som har ført minst én runde selv, kommer på pallen. Returnerer resten, som listes under.
+          // tippet er navnene på trinn 1, 2 og 3 før noen har ført slag
+          const tegnPall = (l, tippet) => {
             const fornavn = (x) => {
               const [f, ...e] = x.navn.split(' ');
               return l.some((y) => y !== x && y.navn.split(' ')[0] === f) && e.length ? `${f} ${e.at(-1)[0]}.` : f;
@@ -2308,13 +2320,13 @@
                 vist = alle.slice(0, alle.length > 3 ? 2 : 3);
               return { n, vist, flere: alle.length - vist.length };
             });
-            const navn = (x) => fornavn(x) + (x.over ? '*' : '');
+            const navn = (x) => fornavn(x) + (x.over ? '*' : ''),
+              gjett = (n) => (tippet ? `<div class="tippet"><span>${esc(tippet[n - 1])}</span>${n > 1 ? '<i>?</i>' : ''}</div>` : '');
             $('#pall').innerHTML = trinn
               .map(
                 ({ n, vist, flere }) =>
                   `<div class="p${n}">` +
-                  (vist.map((x) => `<span${x.sti === jeg?.sti ? ' class="meg"' : ''}>${esc(navn(x))}</span>`).join('') ||
-                    '<span class="ledig">Ledig</span>') +
+                  (vist.map((x) => `<span${x.sti === jeg?.sti ? ' class="meg"' : ''}>${esc(navn(x))}</span>`).join('') || gjett(n)) +
                   (flere ? `<span>+ ${flere} til</span>` : '') +
                   `${vist.length ? motPar(vist[0].snitt) : ''}<b>${n}</b></div>`,
               )
@@ -2322,15 +2334,18 @@
             $('#pall').ariaLabel =
               'Pallen: ' +
               [trinn[1], trinn[0], trinn[2]]
-                .map(({ n, vist }) => `${n}. plass ${vist.length ? `${vist.map(navn).join(', ')}, ${motPar(vist[0].snitt)}` : 'ledig'}`)
+                .map(
+                  ({ n, vist }) =>
+                    `${n}. plass ${vist.length ? `${vist.map(navn).join(', ')}, ${motPar(vist[0].snitt)}` : tippet ? tippet[n - 1] + (n > 1 ? '?' : '') : 'ingen ennå'}`,
+                )
                 .join('; ');
             const paa = trinn.flatMap((t) => t.vist);
             return l.filter((x) => !paa.includes(x));
           };
           // Motivasjon fram til noen har ført slag. Ny tekst hver gang siden åpnes, og alle vises før noen gjentas
           const MOTTO = [
-            'Pallen er tom. Noen må jo stå der.',
-            'Akkurat nå deler alle ledelsen. Nyt det så lenge det varer.',
+            'Toppen av pallen er opptatt. Foreløpig.',
+            'Lederen har ikke slått et eneste slag ennå. Alt er mulig.',
             'Det er ikke for sent å begynne å trene. Det er heller ikke for tidlig.',
             'Bogey er bare par med litt ekstra eventyr.',
             'Ti minutter med putteren på stuegulvet teller også som trening.',
@@ -2350,10 +2365,14 @@
             'Ett slag om gangen. Så får vi se hvor mange det blir.',
             'Det øverste trinnet har god utsikt. Kom og se.',
           ];
-          let motto = '';
+          let motto = '',
+            tippet;
           const nyttMotto = () => {
-            let igjen = les('eb28-motto');
-            if (!Array.isArray(igjen) || !igjen.length) igjen = MOTTO.filter((t) => t !== motto);
+            // Ottar står øverst til noen har ført slag. Den som er inne, havner tilfeldig på 2. eller 3. plass
+            const meg = jeg ? jeg.navn.split(' ')[0] : 'Deg';
+            tippet = meg === 'Ottar' ? [meg, '', ''] : Math.random() < 0.5 ? ['Ottar', meg, ''] : ['Ottar', '', meg];
+            let igjen = [les('eb28-motto')].flat().filter((t) => MOTTO.includes(t));
+            if (!igjen.length) igjen = MOTTO.filter((t) => t !== motto);
             [motto] = igjen.splice(Math.floor(Math.random() * igjen.length), 1);
             lagre('eb28-motto', igjen);
           };
@@ -2369,8 +2388,9 @@
                 : aktiv()
                   ? 'Ingen har ført slag ennå'
                   : 'Ingen runder er spilt ennå. Stillingen kommer her etter første runde 4. mars.');
-            const resten = tegnPall(l);
-            $('#motto').textContent = !n && (!aktiv() || (spillere && !melding)) ? motto : '';
+            const venter = !n && (!aktiv() || (spillere && !melding)),
+              resten = tegnPall(l, venter && tippet);
+            $('#motto').textContent = venter ? motto : '';
             $('#stilling').innerHTML = n
               ? (resten.length ? '<li class="hode"><span></span><span>Spiller</span><span>Runder</span><b>Snitt</b></li>' : '') +
                 resten
