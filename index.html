@@ -1226,6 +1226,27 @@
         border-radius: 12px;
       }
     </style>
+    <script>
+      // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
+      // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
+      {
+        const VERSJON = '1798274645';
+        const sjekk = async () => {
+          if (VERSJON === 'lokal' || document.hidden) return;
+          try {
+            const svar = await fetch('versjon.txt', { cache: 'no-store' });
+            const ny = svar.ok && (await svar.text()).trim();
+            // Ikke mens noen skriver, og høyst ett forsøk i minuttet
+            if (!ny || ny === VERSJON || document.activeElement?.matches('input') || Date.now() - sessionStorage.oppdatert < 6e4) return;
+            sessionStorage.oppdatert = Date.now();
+            await fetch(location.pathname, { cache: 'reload' });
+            location.reload();
+          } catch {} // uten nett brukes utgaven som er her
+        };
+        document.addEventListener('visibilitychange', sjekk);
+        sjekk();
+      }
+    </script>
   </head>
   <body>
     <div id="app">
