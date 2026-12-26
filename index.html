@@ -497,6 +497,7 @@
         margin: 10px 0 14px;
         font-size: 16px;
         line-height: 1.4;
+        white-space: pre-line;
       }
       /* Stengt app: bare nedtellingen og leaderboarden vises */
       html.stengt body {
@@ -1944,7 +1945,7 @@
               settJeg(funnet);
               felt.blur();
             }
-            meld(funnet ? '' : 'Nummeret står ikke på deltakerlisten. Sjekk det, eller spør Ottar.');
+            meld(funnet ? '' : 'Beklager ingen adgang.\nNummeret er ikke på listen.');
           } catch {
             meld('Fikk ikke sjekket nummeret. Sjekk nettet, og prøv igjen.');
           }
