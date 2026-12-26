@@ -2710,7 +2710,7 @@
             gyldig = (k) => k?.nok > 3 && k.nok < 40 && k.vnd > 5000 && k.vnd < 200000;
           let egen = null,
             hentet = null,
-            sist = 'vnd',
+            sist = 'nok', // starter alltid på 100 kroner
             tekst = '100';
           {
             const l = les(LAGER);
@@ -2831,6 +2831,16 @@
             info();
             regn();
           };
+          // Etter en halvtime borte regnes det som å åpne appen på nytt
+          let borte = Date.now();
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) borte = Date.now();
+            else if (Date.now() - borte > 18e5 && !felter.contains(document.activeElement)) {
+              sist = 'nok';
+              inn('v', sist).value = tekst = '100';
+              regn();
+            }
+          });
           for (const f of F) {
             const e = inn('v', f);
             e.addEventListener('input', () => {
