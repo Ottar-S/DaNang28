@@ -1355,7 +1355,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798286116';
+        const VERSJON = '1798295098';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1922,7 +1922,7 @@
         // spillere/<landkode og mobilnummer> = { slag: stien til dokumentet }.
         // Reglene i databasen gir bare svar på nummer man alt kan, og bare runder kan endres. Ingen navn eller numre står i appen
         const PROSJEKT = 'danang28-42561',
-          STENGT = true, // settes til true når appen stenges. Da vises bare nedtellingen og leaderboarden
+          STENGT = false, // settes til true når appen stenges. Da vises bare nedtellingen og leaderboarden
           HOS_CLAUDE = /claude/.test(location.hostname), // utgaven hos Claude når ikke databasen, så der er det ingen føring av slag
           BASE = `https://firestore.googleapis.com/v1/projects/${PROSJEKT}/databases/(default)/documents/`,
           SLAGFELT = [
