@@ -1092,6 +1092,90 @@
         display: block;
         font-size: 18px;
       }
+      /* Deltakerne legges til, endres og slettes her. Bare den som har koden, får knappene */
+      .knapp {
+        min-height: 48px;
+        padding: 0 18px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--p);
+        color: var(--k);
+        font: inherit;
+        font-weight: 600;
+      }
+      #folk .knapp {
+        width: 100%;
+        margin-bottom: 14px;
+      }
+      #rediger {
+        box-sizing: border-box;
+        width: min(100% - 32px, 420px);
+        height: fit-content;
+        max-height: calc(100% - 80px);
+        margin: calc(env(safe-area-inset-top) + 24px) auto auto; /* øverst, så tastaturet ikke dekker feltene */
+        padding: 20px;
+        border: 0;
+        border-radius: 18px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--kort);
+      }
+      #rediger::backdrop {
+        background: #0009;
+      }
+      #rediger h2 {
+        margin: 0 0 14px;
+        font-size: 22px;
+      }
+      #rediger p {
+        margin: 0 0 14px;
+        line-height: 1.45;
+      }
+      #rediger [role='alert'] {
+        color: light-dark(#a11d1d, #ffb4a8);
+        font-weight: 600;
+      }
+      #rediger [role='alert']:empty {
+        display: none;
+      }
+      #rediger label {
+        display: block;
+        margin-bottom: 14px;
+        font-size: 14px;
+      }
+      #rediger input {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: 48px;
+        margin-top: 4px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--p);
+        color: var(--k);
+        font: inherit;
+        font-size: 17px;
+      }
+      #rediger .valg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      #rediger .hoved {
+        border-color: transparent;
+        background: light-dark(#17613f, #ffd23f);
+        color: light-dark(#fff, #101a3a);
+      }
+      #rediger .fare {
+        color: light-dark(#a11d1d, #ffb4a8);
+      }
+      #rediger .hel {
+        grid-column: 1/-1;
+      }
+      #rediger :disabled {
+        opacity: 0.5;
+      }
       #view .regel {
         margin: 0 0 12px;
         color: var(--ink);
@@ -1355,7 +1439,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798295098';
+        const VERSJON = '1798296745';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1406,6 +1490,7 @@
           <p role="status"></p>
         </form>
       </dialog>
+      <dialog id="rediger" aria-labelledby="rediger-h"></dialog>
       <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
       <main id="home" role="tabpanel" aria-labelledby="t-forside" hidden>
         <div id="neste"></div>
@@ -1772,7 +1857,7 @@
             runde: `${b.navn}${b.under ? ` (${b.under})` : ''}\n${utslag}`,
             kjoring: cap(b.tid) + ' med bil fra hotellet',
             start: utslag,
-            baller: '10 spillere',
+            baller: `${les('eb28-tavle')?.length || 10} spillere`,
             inkl: '18 hull, caddie og delt golfbil',
             pris: usd + ' USD',
             lenke: { avreise: iKart, kjoring: iKart, runde: [['Mer om runden', `#golf-${d}`, 'Åpner fanen Golf']] },
@@ -2106,7 +2191,11 @@
             (s) => {
               if (Object.keys(usendt).length || sender) return;
               settJeg(s);
-              tegnSlag();
+              if (s) return tegnSlag();
+              // Slettet fra deltakerlisten
+              lagre('eb28-tavle', null);
+              tegnSide();
+              if (!$('#splash').open) $('#splash').dispatchEvent(new Event('bytt'));
             },
             () => {},
           );
@@ -2172,9 +2261,159 @@
                 (d) =>
                   `<details data-k="${esc(sti)}/${d}"><summary><span>${BANER[RUNDER[d][0]].navn}<small>${cap(dato(+d))}</small></span>${svg(IKON.ned)}</summary><div class="slagfelt">${rundetall(x, d)}</div></details>`,
               )
-              .join('')}</details></article>`
+              .join(
+                '',
+              )}${nokkel() ? `<button type="button" class="knapp" data-endre="${esc(sti)}">Endre eller slett</button>` : ''}</details></article>`
           );
         };
+        // ---------- Legge til, endre og slette deltakere ----------
+        // Databasen krever nøkkelen i hver lagring, så knappene alene gir ingen tilgang. Den limes inn én gang og ligger bare på denne enheten
+        const nokkel = () => les('eb28-nokkel'),
+          folkknapp = () =>
+            nokkel()
+              ? '<button type="button" class="knapp" data-endre="">Legg til deltaker</button>'
+              : /^Ottar\b/.test(jeg.navn)
+                ? '<button type="button" class="knapp" data-endre="">Rediger deltakere</button>'
+                : '';
+        const tekst = (v) => ({ stringValue: v }),
+          ROT = BASE.split('/v1/')[1];
+        const lagreMedNokkel = async (k, writes) => {
+          const s = await fetch(BASE.slice(0, -1) + ':commit', {
+            method: 'POST',
+            body: JSON.stringify({
+              writes: [
+                {
+                  update: { name: ROT + 'admin/nokkel', fields: { v: tekst(k) } },
+                  updateTransforms: [{ fieldPath: 'tid', setToServerValue: 'REQUEST_TIME' }],
+                },
+                ...writes,
+              ],
+            }),
+          });
+          if (!s.ok) throw s;
+        };
+        // Lagrer én deltaker, eller sletter når ny er null. Nummeret slås opp under spillere, så det må alltid følge med
+        const lagreDeltaker = async (sti, ny) => {
+          const alle = await hentAlle(),
+            for_ = alle.find((x) => x.sti === sti);
+          if (sti && !for_) throw 'Deltakeren er allerede slettet.';
+          const mobil = ny?.mobil ? '47' + ny.mobil : '',
+            opptatt = mobil && alle.find((x) => x.mobil === mobil && x.sti !== sti);
+          if (opptatt) throw `Nummeret står allerede på ${opptatt.navn}.`;
+          const writes = [];
+          if (for_?.mobil && for_.mobil !== mobil) writes.push({ delete: `${ROT}spillere/${for_.mobil}` });
+          if (!ny) writes.push({ delete: ROT + sti });
+          else {
+            const fields = { navn: tekst(ny.navn), hcp: tekst(ny.hcp), mobil: tekst(mobil) };
+            if (!sti) {
+              sti = jeg.sti.replace(/[^/]+$/, 'd' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16)).join(''));
+              fields.plass = { integerValue: String(Math.max(0, ...alle.map((x) => x.plass)) + 1) };
+            }
+            writes.push({
+              update: { name: ROT + sti, fields },
+              updateMask: { fieldPaths: Object.keys(fields) },
+              currentDocument: { exists: !!for_ },
+            });
+            if (mobil) writes.push({ update: { name: `${ROT}spillere/${mobil}`, fields: { slag: tekst(sti) } } });
+          }
+          await lagreMedNokkel(nokkel(), writes);
+        };
+        const rediger = $('#rediger');
+        let redigerer = null; // den som endres, null for en ny
+        const skjema = (tittel, innhold, valg) =>
+          (rediger.innerHTML = `<form novalidate><h2 id="rediger-h">${tittel}</h2>${innhold}<p role="alert"></p><div class="valg">${valg}</div></form>`);
+        const AVBRYT = '<button type="button" class="knapp" data-valg="avbryt">Avbryt</button>',
+          skrivefelt = (navn, id, verdi, resten = '') =>
+            `<label>${navn}<input name="${id}" value="${esc(verdi)}" autocomplete="off" ${resten}></label>`;
+        const visSkjema = (x) => {
+          redigerer = x;
+          if (!nokkel())
+            skjema(
+              'Rediger deltakere',
+              '<p>Lim inn koden din. Det trengs bare én gang på denne mobilen.</p>' +
+                skrivefelt('Kode', 'kode', '', 'autocapitalize="none" autocorrect="off" spellcheck="false"'),
+              AVBRYT + '<button class="knapp hoved">Fortsett</button>',
+            );
+          else
+            skjema(
+              x ? 'Endre deltaker' : 'Ny deltaker',
+              skrivefelt('Navn', 'navn', x?.navn || '', 'maxlength="60" autocapitalize="words"') +
+                skrivefelt('Mobilnummer, 8 siffer', 'mobil', (x?.mobil || '').replace(/^47/, ''), 'type="tel"') +
+                skrivefelt('Hcp', 'hcp', x?.hcp || '', 'inputmode="decimal" maxlength="5"'),
+              AVBRYT +
+                '<button class="knapp hoved">Lagre</button>' +
+                (x && x.sti !== jeg.sti ? '<button type="button" class="knapp fare hel" data-valg="slett">Slett deltaker</button>' : ''),
+            );
+          if (!rediger.open) rediger.showModal();
+        };
+        const visSlett = () => {
+          const n = Object.values(redigerer.runder).filter((r) => Object.values(r).some(Boolean)).length;
+          skjema(
+            `Slette ${esc(redigerer.navn)}?`,
+            `<p>${n ? `${n} ${n === 1 ? 'runde med slag' : 'runder med slag'} slettes også, og forsvinner fra leaderboarden. ` : ''}Dette kan ikke angres.</p>`,
+            AVBRYT + '<button type="button" class="knapp fare" data-valg="ja">Ja, slett</button>',
+          );
+        };
+        // Kjører en lagring med knappene slått av, og viser hva som gikk galt
+        const utfor = async (jobb) => {
+          const varsel = rediger.querySelector('[role=alert]'),
+            knapper = [...rediger.querySelectorAll('button')];
+          varsel.textContent = '';
+          for (const k of knapper) k.disabled = true;
+          try {
+            await jobb();
+          } catch (e) {
+            if (e.status === 403 && nokkel()) {
+              lagre('eb28-nokkel', null);
+              visSkjema(redigerer);
+              rediger.querySelector('[role=alert]').textContent = 'Koden virker ikke lenger. Lim inn den nye.';
+            } else
+              varsel.textContent =
+                typeof e === 'string' ? e : e.status === 403 ? 'Koden er feil.' : 'Fikk ikke lagret. Sjekk nettet og prøv igjen.';
+          }
+          for (const k of knapper) k.disabled = false;
+        };
+        const lagreOgLukk = (ny) =>
+          utfor(async () => {
+            await lagreDeltaker(redigerer?.sti, ny);
+            rediger.close();
+            document.activeElement?.blur();
+            const alle = await hentAlle().catch(() => null);
+            if (alle) tegnFolk(alle);
+          });
+        rediger.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const v = Object.fromEntries([...new FormData(e.target)].map(([k, t]) => [k, t.trim().replace(/\s+/g, ' ')]));
+          if ('kode' in v)
+            return utfor(async () => {
+              if (!v.kode) throw 'Lim inn koden først.';
+              await lagreMedNokkel(v.kode, []);
+              lagre('eb28-nokkel', v.kode);
+              rediger.close();
+              tegnSide();
+            });
+          v.mobil = nummer(v.mobil);
+          const galt = !v.navn
+            ? 'Skriv inn navnet.'
+            : v.mobil && !/^[49]\d{7}$/.test(v.mobil)
+              ? 'Mobilnummeret må ha 8 siffer og starte på 4 eller 9.'
+              : v.hcp && !/^\+?\d{1,2}([.,]\d)?$/.test(v.hcp)
+                ? 'Hcp må være et tall, for eksempel 15,7.'
+                : '';
+          if (galt) return (rediger.querySelector('[role=alert]').textContent = galt);
+          lagreOgLukk({ ...v, hcp: v.hcp.replace('.', ',') });
+        });
+        rediger.addEventListener('click', (e) => {
+          const { valg } = e.target.dataset;
+          if (valg === 'avbryt') rediger.close();
+          if (valg === 'slett') visSlett();
+          if (valg === 'ja') lagreOgLukk(null);
+        });
+        addEventListener('hashchange', () => rediger.close());
+        $('#view').addEventListener('click', (e) => {
+          const { endre } = e.target.dataset;
+          if (endre !== undefined) visSkjema((endre && les('eb28-tavle')?.find((x) => x.sti === endre)) || null);
+        });
         const deltakerliste = (alle) =>
           [...alle]
             .sort((a, b) => a.plass - b.plass)
@@ -2183,7 +2422,7 @@
         // Nye tall fra databasen skal ikke lukke det som er foldet ut, eller ta et felt noen skriver i
         const tegnFolk = (alle) => {
           const folk = $('#folk');
-          if (!folk || folk.contains(document.activeElement) || folk.querySelector('.feil')) return;
+          if (!jeg || !folk || folk.contains(document.activeElement) || folk.querySelector('.feil')) return;
           const apne = new Set([...folk.querySelectorAll('[open]')].map((x) => x.dataset.k));
           folk.innerHTML = deltakerliste(alle);
           for (const x of folk.querySelectorAll('details')) x.open = apne.has(x.dataset.k);
@@ -2199,7 +2438,9 @@
                 ? 'Uten nett. Dette er listen sist den ble hentet.'
                 : 'Fikk ikke hentet listen. Sjekk nettet.';
           });
-          return topp + `<p id="folkstatus" role="status">${FOLKTEKST}</p><div id="folk">${sist ? deltakerliste(sist) : ''}</div>`;
+          return (
+            topp + `<p id="folkstatus" role="status">${FOLKTEKST}</p>${folkknapp()}<div id="folk">${sist ? deltakerliste(sist) : ''}</div>`
+          );
         };
         const diverseside = () =>
           '<h2>Diverse</h2><p>Gruppechat, regler, og tips til mat og opplevelser</p>' +
