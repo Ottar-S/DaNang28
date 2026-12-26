@@ -497,6 +497,7 @@
         margin: 10px 0 14px;
         font-size: 16px;
         line-height: 1.4;
+        white-space: pre-line;
       }
       /* Stengt app: bare nedtellingen og leaderboarden vises */
       html.stengt body {
@@ -1308,7 +1309,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798281557';
+        const VERSJON = '1798281728';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1944,7 +1945,7 @@
               settJeg(funnet);
               felt.blur();
             }
-            meld(funnet ? '' : 'Nummeret står ikke på deltakerlisten. Sjekk det, eller spør Ottar.');
+            meld(funnet ? '' : 'Beklager ingen adgang.\nNummeret er ikke på listen.');
           } catch {
             meld('Fikk ikke sjekket nummeret. Sjekk nettet, og prøv igjen.');
           }
