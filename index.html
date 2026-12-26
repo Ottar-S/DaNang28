@@ -1163,12 +1163,29 @@
       }
       #slag {
         margin: 20px 0 18px;
-        padding: 16px 14px 6px;
         border-radius: 12px;
         background: var(--p);
       }
+      #slag details {
+        padding: 0 14px;
+      }
+      #slag [open] {
+        padding-bottom: 6px;
+      }
+      #slag summary {
+        margin: 0 -14px;
+        padding: 14px;
+        list-style: none;
+        cursor: pointer;
+      }
+      #slag summary::-webkit-details-marker {
+        display: none;
+      }
+      #slag [open] svg {
+        transform: rotate(180deg);
+      }
       #slag h3 {
-        margin: 0 0 10px;
+        margin: 6px 0 10px;
       }
       .slagfelt {
         display: grid;
@@ -2322,12 +2339,15 @@
             meld('Fikk ikke sjekket nummeret. Sjekk nettet.', true);
           }
         };
-        const slagkort = (dag) =>
+        // Føringen ligger bak en lenke. Står noe på vent eller har gått galt, sier lenken fra, også når den er lukket
+        const slaghint = () =>
+          slagfeil || Object.keys(usendt).length ? slagstatus() : 'Registrer hcp, tildelte slag og brutto slag for denne runden';
+        const slagkort = (dag, apen) =>
           jeg
-            ? `<h3>${esc(jeg.navn)}</h3><div class="slagfelt">${SLAGFELT.map(
+            ? `<details${apen ? ' open' : ''}><summary class="box"><span><b>Før hcp og slag</b><small id="slaghint">${slaghint()}</small></span>${svg(IKON.ned)}</summary><h3>${esc(jeg.navn)}</h3><div class="slagfelt">${SLAGFELT.map(
                 ([f, navn, tast]) =>
                   `<label>${navn}<input id="s-${f}" data-f="${f}" data-dag="${dag}" inputmode="${tast}" maxlength="5" autocomplete="off" value="${esc(usendt[dag]?.[f] ?? jeg.runder[dag]?.[f] ?? '')}"></label>`,
-              ).join('')}</div><p role="status">${slagstatus()}</p><button type="button" id="bytt">Bytt spiller</button>`
+              ).join('')}</div><p role="status">${slagstatus()}</p><button type="button" id="bytt">Bytt spiller</button></details>`
             : '';
         const slagstatus = () =>
           slagfeil ||
@@ -2340,10 +2360,11 @@
           if ($('#folkstatus')) $('#folkstatus').textContent = slagfeil || Object.keys(usendt).length ? slagstatus() : folktekst();
           const p = $('#slag [role=status]');
           if (p) p.textContent = slagstatus();
+          if ($('#slaghint')) $('#slaghint').textContent = slaghint();
         };
         const tegnSlag = () => {
           if (side === 'deltakere') return jeg && !$('#folk') ? tegnSide() : visStatus();
-          if ($('#slag') && !$('#slag').contains(document.activeElement) && !$('#slag .feil')) $('#slag').innerHTML = slagkort(day);
+          if ($('#slag') && !$('#slag :is(input:focus, .feil)')) $('#slag').innerHTML = slagkort(day, $('#slag [open]'));
           else visStatus();
         };
         // ---------- Lagring i databasen ----------
@@ -2507,7 +2528,7 @@
           [
             'Føre slag',
             [
-              'Skriv inn mobilnummeret ditt første gang du åpner appen, så husker mobilen deg. Åpne Golf og velg dagen for å føre slag.',
+              'Skriv inn mobilnummeret ditt første gang du åpner appen, så husker mobilen deg. Åpne Golf, velg dagen og trykk på «Før hcp og slag».',
               'Før inn hcp, tildelte slag og brutto slag etter runden. Du fører bare dine egne slag.',
               'Runden teller når både brutto slag og tildelte slag er ført.',
             ],
