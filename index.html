@@ -1318,6 +1318,10 @@
         font: inherit;
         font-weight: 600;
       }
+      #view > .knapp {
+        width: 100%;
+        margin-top: 16px;
+      }
       #folk .knapp {
         width: 100%;
         margin-bottom: 14px;
@@ -1657,7 +1661,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798300899';
+        const VERSJON = '1798301322';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2754,7 +2758,7 @@
           });
           return (
             topp +
-            `<p id="folkstatus" role="status">${folktekst()}</p>${folkknapp()}<div id="folk">${sist ? deltakerliste(sist) : ''}</div>`
+            `<p id="folkstatus" role="status">${folktekst()}</p><div id="folk">${sist ? deltakerliste(sist) : ''}</div>${folkknapp()}`
           );
         };
         const diverseside = () =>
