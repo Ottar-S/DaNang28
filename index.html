@@ -188,22 +188,35 @@
         outline: 3px solid var(--hot);
         outline-offset: -4px;
       }
-      /* Norsk flagg på forsiden. Trykkflaten er større enn flagget */
-      #flagg {
+      /* Norsk flagg og dong på forsiden. Trykkflaten er større enn bildet */
+      #flagg,
+      #dong {
         position: absolute;
         z-index: 1;
         top: calc(4px + var(--over));
-        right: calc(var(--g) - 12px);
         padding: 12px;
         border: 0;
         background: none;
         cursor: pointer;
       }
-      #flagg svg {
+      #flagg {
+        right: calc(var(--g) - 12px);
+      }
+      #dong {
+        top: calc(var(--over) - 1px);
+        left: calc(var(--g) - 12px);
+      }
+      :is(#flagg, #dong) > * {
+        position: static;
         display: block;
         width: 36px;
         border-radius: 4px;
         box-shadow: 0 1px 8px #050d2eb0;
+      }
+      #dong svg {
+        width: 58px;
+        box-shadow: none;
+        filter: drop-shadow(0 1px 4px #050d2eb0);
       }
       header h1,
       header p {
@@ -236,14 +249,16 @@
         color: #fff;
       }
       /* ---------- Klokken og været i Norge ---------- */
-      #norge {
+      .topp {
         padding: calc(var(--over) + 64px) var(--g) max(24px, var(--under));
         background: linear-gradient(#17407f, var(--sea) 70%);
-        text-align: center;
-        cursor: pointer;
         overflow-y: auto;
       }
-      #norge > div {
+      #norge {
+        text-align: center;
+        cursor: pointer;
+      }
+      .topp > div {
         max-width: 440px;
         margin: 0 auto;
       }
@@ -339,7 +354,7 @@
         padding: 6px 0;
         color: #fff;
       }
-      #norge .lukk {
+      .topp .lukk {
         position: absolute;
         top: calc(var(--over) + 8px);
         right: calc(var(--g) - 12px);
@@ -350,7 +365,7 @@
         background: none;
         color: #fff;
       }
-      #norge .lukk svg {
+      .topp .lukk svg {
         width: 24px;
         height: 24px;
       }
@@ -1079,11 +1094,18 @@
       }
       /* ---------- Valutakalkulator ---------- */
       #valuta {
-        margin-top: 32px;
+        --p: #ffffff17;
+        --g1: var(--hot);
+        --soft: #fffc;
+        --m: #fffc;
+        color-scheme: dark;
         font-family: var(--kort);
       }
       #valuta h2 {
+        margin: 0 0 18px;
         font-family: var(--tekst);
+        font-size: 24px;
+        text-align: center;
       }
       .kalk {
         display: grid;
@@ -1397,7 +1419,7 @@
         position: relative;
         transition: none;
         box-shadow: 0 8px 24px #0005;
-        background: light-dark(#fff, #1d4a50);
+        background: #2a4a86;
         outline: 2px solid var(--hot);
       }
       .dras .grep {
@@ -1443,7 +1465,7 @@
       .kalk label:focus-within {
         outline: 3px solid var(--g1);
       }
-      #home.skriv {
+      #valuta.skriv {
         padding-bottom: 70vh;
       }
       #v-info {
@@ -1609,6 +1631,23 @@
         <img id="topp" src="img/forside.jpg" alt="Dragebroen og fyrverkeri over Han-elven i Đà Nẵng om natten" />
         <div id="bilder" hidden></div>
         <button id="forstorr" type="button" aria-haspopup="dialog" hidden></button>
+        <button id="dong" type="button" aria-haspopup="dialog" aria-label="Valutakalkulator">
+          <svg viewBox="0 0 96 52" aria-hidden="true">
+            <g transform="rotate(-9 48 26)">
+              <rect x="6" y="7" width="84" height="40" rx="4" fill="#c9566b" />
+              <rect x="9" y="10" width="78" height="34" rx="2" fill="none" stroke="#f3c3c8" stroke-width="1.5" />
+            </g>
+            <rect x="5" y="8" width="86" height="40" rx="4" fill="#1d8fa3" />
+            <path d="M5 38c18-14 30 6 48-6s26-8 38-2v14a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="#5cc3c4" />
+            <rect x="8.500" y="11.500" width="79" height="33" rx="2" fill="none" stroke="#d9f3ee" stroke-width="1.500" />
+            <ellipse cx="68" cy="28" rx="12" ry="14" fill="#d9f3ee" />
+            <path
+              d="M58.500 36.500c2-5 6-5 7-6.500-3-2-4-5-3.500-8 .5-4 3-6 6-6s5.500 2 6 6c.5 3-.5 6-3.500 8 1 1.500 5 1.500 7 6.500a12 14 0 0 1-19 0z"
+              fill="#14606f"
+            />
+            <text x="32" y="38" text-anchor="middle" font-size="31" font-weight="700" fill="#fff">₫</text>
+          </svg>
+        </button>
         <button id="flagg" type="button" aria-haspopup="dialog" aria-label="Klokken og været i Norge">
           <svg viewBox="0 0 22 16" aria-hidden="true">
             <path fill="#ba0c2f" d="M0 0h22v16H0z" />
@@ -1641,14 +1680,9 @@
           <p role="status"></p>
         </form>
       </dialog>
-      <dialog id="norge" aria-label="Norge akkurat nå"></dialog>
-      <dialog id="rediger" aria-labelledby="rediger-h"></dialog>
-      <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
-      <main id="home" role="tabpanel" aria-labelledby="t-forside" hidden>
-        <div id="neste"></div>
-        <div id="tavle"></div>
-        <div id="deltakere"></div>
-        <section id="valuta" aria-labelledby="valuta-h">
+      <dialog id="valuta" class="topp" aria-labelledby="valuta-h">
+        <button class="lukk" type="button" aria-label="Lukk"></button>
+        <div>
           <h2 id="valuta-h">Valutakalkulator</h2>
           <div class="kalk" id="v-felt">
             <label for="v-vnd"
@@ -1674,7 +1708,15 @@
             </div>
             <button id="k-nullstill" type="button">Slett min egen kurs</button>
           </details>
-        </section>
+        </div>
+      </dialog>
+      <dialog id="norge" class="topp" aria-label="Norge akkurat nå"></dialog>
+      <dialog id="rediger" aria-labelledby="rediger-h"></dialog>
+      <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
+      <main id="home" role="tabpanel" aria-labelledby="t-forside" hidden>
+        <div id="neste"></div>
+        <div id="tavle"></div>
+        <div id="deltakere"></div>
       </main>
     </div>
     <nav role="tablist" aria-label="Faner"></nav>
@@ -2728,7 +2770,7 @@
           forrigeFane = tab.id;
           $('#bilder').hidden = $('#forstorr').hidden = !program;
           $('#topp').hidden = program;
-          $('#flagg').hidden = tab.id !== 'forside' || !!side;
+          $('#dong').hidden = $('#flagg').hidden = tab.id !== 'forside' || !!side;
           if (program) {
             if (!nyFane) return;
             velgBilde(bilde + 1);
@@ -2770,7 +2812,6 @@
           }
           tegnTopp();
           if (hjem) return;
-          $('#home').classList.remove('skriv');
           $('#view').setAttribute('aria-labelledby', 't-' + tab.id);
           $('#view').innerHTML = diverse ? (SIDER[side] || diverseside)() : dagside();
           if (!diverse) tegnDatoer();
@@ -3604,14 +3645,17 @@
           };
           // Legger de tre feltene øverst på skjermen, så alle er synlige over tastaturet. Luften nederst (skriv) gir plass til å rulle dit
           const visFelt = () => {
-            const a = $('#app'),
+            const a = $('#valuta'),
               v = $('#v-felt');
             if (!matchMedia('(pointer:coarse)').matches) {
               v.scrollIntoView({ block: 'nearest' });
               return;
             }
-            $('#home').classList.add('skriv');
-            const dy = v.getBoundingClientRect().top - a.getBoundingClientRect().top - 10;
+            const { top, bottom } = v.getBoundingClientRect(),
+              over = parseFloat(getComputedStyle(a).paddingTop) - 64; // hakket på mobilen
+            if (top >= over && bottom < (visualViewport?.height ?? innerHeight) - 8) return;
+            a.classList.add('skriv');
+            const dy = top - over - 10;
             if (Math.abs(dy) > 2) a.scrollTop += dy;
           };
           // Dongfeltet viser hele tusen, med tre faste nuller bak
@@ -3720,6 +3764,20 @@
               regn();
             }
           });
+          // Åpnes med dongseddelen på forsiden, og starter på 100 kroner hver gang
+          const d = $('#valuta');
+          d.querySelector('.lukk').innerHTML = svg(IKON.lukk);
+          $('#dong').addEventListener('click', () => {
+            sist = 'nok';
+            inn('v', sist).value = tekst = '100';
+            regn();
+            $('#k-svar').hidden = true;
+            d.classList.remove('skriv');
+            d.showModal();
+            d.scrollTop = 0;
+          });
+          d.addEventListener('click', (e) => (e.target === d || e.target.closest('.lukk')) && d.close());
+          addEventListener('hashchange', () => d.close());
           for (const f of F) {
             const e = inn('v', f);
             e.addEventListener('input', () => {
