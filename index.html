@@ -893,6 +893,7 @@
         margin-top: 16px;
       }
       #folk article {
+        --tlf: clamp(60px, 60vw - 132px, 84px); /* avstand fra pilen, mindre på smale skjermer */
         position: relative;
         margin: 0;
         padding: 0 14px;
@@ -909,7 +910,7 @@
       /* Plass til telefonknappen, som ligger oppå raden */
       .person span {
         flex: 1;
-        margin-right: 60px;
+        margin-right: var(--tlf);
       }
       #folk small {
         display: block;
@@ -921,7 +922,7 @@
         position: absolute;
         z-index: 1;
         top: 10px;
-        right: 64px;
+        right: calc(var(--tlf) + 4px);
         display: grid;
         place-items: center;
         width: 48px;
