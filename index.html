@@ -2783,8 +2783,9 @@
             golf = tab.id === 'golf';
           const felter = tab.slots.filter(([k]) => !p.skjul.includes(k) && (p[k] || !BARE_UTFYLT.includes(k)));
           return (
-            `<h2>${tab.titler?.[day] || cap(dato(day))}</h2><p>${tab.name}, dag ${day - FORSTE + 1} av ${DAGER.length}</p>` +
-            (golf ? banekort(p.bane) + (HOS_CLAUDE ? '' : `<section id="slag">${slagkort(day)}</section>`) : '') +
+            (golf
+              ? banekort(p.bane) + (HOS_CLAUDE ? '' : `<section id="slag">${slagkort(day)}</section>`)
+              : `<h2>${tab.titler?.[day] || cap(dato(day))}</h2><p>${tab.name}, dag ${day - FORSTE + 1} av ${DAGER.length}</p>`) +
             `<ul>${felter.map((f) => felt(p, f)).join('')}</ul>` +
             (golf ? nesteGolf() : '')
           );
