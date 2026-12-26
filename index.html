@@ -1355,7 +1355,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798285367';
+        const VERSJON = '1798285475';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1401,7 +1401,7 @@
         <p id="stengt" hidden>Appen er stengt for øyeblikket.</p>
         <form id="innsjekk" novalidate>
           <button type="button" class="ned" aria-label="Lukk"></button>
-          <p>Skriv inn mobilnummeret ditt,<br />så kjenner appen deg igjen.</p>
+          <p>Skriv inn mobilnummeret ditt,<br />så skal jeg sjekke om du er på listen:</p>
           <input type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="8 siffer" />
           <p role="status"></p>
         </form>
