@@ -1987,7 +1987,7 @@
             const oppslag = await hent('spillere/47' + nr),
               funnet = oppslag && (await hentSpiller(oppslag.fields.slag.stringValue));
             if (funnet) settJeg(funnet);
-            meld(funnet ? '' : 'Beklager ingen adgang.\nNummeret er ikke på listen.');
+            meld(funnet ? '' : 'Beklager, ingen adgang.\nNummeret ditt er ikke listet.');
           } catch {
             meld('Fikk ikke sjekket nummeret. Sjekk nettet.', true);
           }
