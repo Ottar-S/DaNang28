@@ -452,6 +452,18 @@
         color: var(--pa-hot);
         font-weight: 600;
       }
+      #splash #stengt {
+        margin: 14px 0 0;
+        font-size: 15px;
+      }
+      /* Stengt app: bare nedtellingen og leaderboarden vises */
+      html.stengt body {
+        background: var(--sea);
+      }
+      html.stengt #app > :not(#splash),
+      html.stengt nav {
+        display: none;
+      }
       #splash button:focus-visible {
         outline: 3px solid #fff;
         outline-offset: 3px;
@@ -1267,7 +1279,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798278604';
+        const VERSJON = '1798280346';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1310,6 +1322,7 @@
         </div>
         <p id="motto"></p>
         <button type="button">Gå til appen</button>
+        <p id="stengt" hidden>Appen er stengt for øyeblikket.</p>
       </dialog>
       <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
       <main id="home" role="tabpanel" aria-labelledby="t-forside" hidden>
@@ -1827,6 +1840,7 @@
         // spillere/<landkode og mobilnummer> = { slag: stien til dokumentet }.
         // Reglene i databasen gir bare svar på nummer man alt kan, og bare runder kan endres. Ingen navn eller numre står i appen
         const PROSJEKT = 'danang28-42561',
+          STENGT = false, // settes til true når appen stenges. Da vises bare nedtellingen og leaderboarden
           HOS_CLAUDE = /claude/.test(location.hostname), // utgaven hos Claude når ikke databasen, så der er det ingen føring av slag
           BASE = `https://firestore.googleapis.com/v1/projects/${PROSJEKT}/databases/(default)/documents/`,
           SLAGFELT = [
@@ -2482,10 +2496,13 @@
             s.classList.add('liste');
             $('#splash-h').textContent = 'Leaderboard';
             nyttMotto();
-            s.querySelector('button').textContent = 'Til forsiden';
+            const b = s.querySelector('button');
+            b.textContent = STENGT ? 'Til nedtellingen' : 'Til forsiden';
+            b.hidden = STENGT && !nedtelling();
             if (!jeg) {
               tegnStilling(null);
-              $('#om').innerHTML = '<a href="#golf">Skriv inn mobilnummeret ditt under Golf</a> for å se stillingen';
+              if (!STENGT) $('#om').innerHTML = '<a href="#golf">Skriv inn mobilnummeret ditt under Golf</a> for å se stillingen';
+              else if (aktiv()) $('#om').textContent = 'Stillingen vises for dem som har skrevet inn mobilnummeret sitt i appen';
             } else {
               const sist = les('eb28-tavle');
               tegnStilling(sist, sist ? '' : 'Henter stillingen …');
@@ -2504,29 +2521,33 @@
             }
           };
           const visSplash = () => {
-            if (s.open || (!aktiv() && (tab.id !== 'forside' || side))) return;
+            if (!STENGT && (s.open || (!aktiv() && (tab.id !== 'forside' || side)))) return;
             if (!tegn()) return HOS_CLAUDE || visStilling();
             s.classList.remove('liste');
             $('#splash-h').textContent = 'Exotic Bogeys 28';
-            s.querySelector('button').textContent = HOS_CLAUDE ? 'Gå til appen' : 'Til forsiden';
+            s.querySelector('button').textContent = HOS_CLAUDE ? 'Gå til appen' : STENGT ? 'Til leaderboard' : 'Til forsiden';
             vis();
           };
           let byttet = 0;
           const videre = () => {
-            if (HOS_CLAUDE || s.classList.contains('liste')) return lukk();
             byttet = Date.now();
+            if (s.classList.contains('liste')) return STENGT ? visSplash() : lukk();
+            if (HOS_CLAUDE) return lukk();
             visStilling();
           };
           s.addEventListener('click', (e) => {
             if (Date.now() - byttet < 400) return; // dobbelttrykk på nedtellingen skal ikke hoppe over leaderboarden
-            if (e.target.closest('button') && s.classList.contains('liste')) $('#t-forside').click();
+            if (s.classList.contains('liste')) {
+              if (STENGT && !e.target.closest('button')) return;
+              if (!STENGT && e.target.closest('button')) $('#t-forside').click();
+            }
             videre();
           });
           s.addEventListener('cancel', (e) => {
             e.preventDefault();
             videre();
           });
-          addEventListener('hashchange', lukk);
+          if (!STENGT) addEventListener('hashchange', lukk);
           $('#tavle').addEventListener('click', (e) => {
             e.preventDefault();
             if (e.target.closest('a')) visStilling();
@@ -2542,8 +2563,13 @@
           // Lastet appen inn en ny utgave av seg selv, fortsetter den der den var: uten splash, eller rett på leaderboarden
           const forrige = sessionStorage.splash;
           sessionStorage.removeItem('splash');
+          if (STENGT) {
+            document.documentElement.classList.add('stengt');
+            $('#stengt').hidden = false;
+            s.addEventListener('close', visSplash);
+          }
           if (forrige === 'liste') visStilling();
-          else if (forrige !== 'lukket') visSplash();
+          else if (STENGT || forrige !== 'lukket') visSplash();
         }
 
         // ---------- Golf: rull til neste eller forrige golfdag ----------
