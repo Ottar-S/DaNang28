@@ -292,7 +292,7 @@
       #splash.liste :is(dl, h2 + p) {
         display: none;
       }
-      #splash.liste {
+      #splash:is(.liste, .nr) {
         background:
           linear-gradient(#0a113899, #0a1138f2 30%, var(--sea)),
           url(img/forside.jpg) 38% 50% / cover var(--sea);
@@ -455,6 +455,56 @@
       #splash #stengt {
         margin: 14px 0 0;
         font-size: 15px;
+      }
+      /* Mobilnummer: første gang, mellom nedtellingen og leaderboarden. Står høyt, så tastaturet ikke dekker feltet */
+      #splash:not(.nr) #innsjekk,
+      #splash.nr > :not(h2, #innsjekk) {
+        display: none;
+      }
+      #splash.nr[open] {
+        justify-content: flex-start;
+        padding-top: calc(18vh + var(--over));
+        overflow-y: auto;
+      }
+      #innsjekk {
+        display: grid;
+        justify-items: center;
+        width: 100%;
+        max-width: 340px;
+        animation: inn 0.35s;
+      }
+      #innsjekk input {
+        box-sizing: border-box;
+        width: 100%;
+        height: 56px;
+        border: 2px solid transparent;
+        border-radius: 14px;
+        outline: 0;
+        background: #fff;
+        color: #0a1138;
+        font: 600 22px/1 var(--kort);
+        text-align: center;
+      }
+      #innsjekk input::placeholder {
+        color: #5b6480;
+        font-weight: 400;
+      }
+      #innsjekk input:focus {
+        border-color: var(--hot);
+      }
+      #splash #innsjekk [role='status'] {
+        min-height: 24px;
+        margin: 10px 0 14px;
+        font-size: 16px;
+        line-height: 1.4;
+      }
+      #splash .hopp {
+        margin-top: 10px;
+        background: none;
+        color: #fff;
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 3px;
       }
       /* Stengt app: bare nedtellingen og leaderboarden vises */
       html.stengt body {
@@ -1323,6 +1373,13 @@
         <p id="motto"></p>
         <button type="button">Gå til appen</button>
         <p id="stengt" hidden>Appen er stengt for øyeblikket.</p>
+        <form id="innsjekk" novalidate>
+          <p>Skriv inn mobilnummeret ditt, så kjenner appen deg igjen.</p>
+          <input type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="Mobilnummer" />
+          <p role="status"></p>
+          <button>Neste</button>
+          <button type="button" class="hopp">Hopp over</button>
+        </form>
       </dialog>
       <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
       <main id="home" role="tabpanel" aria-labelledby="t-forside" hidden>
@@ -1897,6 +1954,23 @@
           const n = t.replace(/[^\d+]/g, '').replace(/^(\+|00)/, '');
           return /^\d{8}$/.test(n) ? '47' + n : /^\d{9,15}$/.test(n) ? n : '';
         };
+        // Registrering: mobilnummeret slås opp i databasen. meld viser hvordan det går, og er tom når det er i orden
+        const registrer = async (felt, meld) => {
+          const nr = nummer(felt.value);
+          meld(nr ? 'Sjekker …' : 'Skriv inn et mobilnummer med åtte siffer.');
+          if (!nr) return;
+          try {
+            const oppslag = await hent('spillere/' + nr),
+              funnet = oppslag && (await hentSpiller(oppslag.fields.slag.stringValue));
+            if (funnet) {
+              settJeg(funnet);
+              felt.blur();
+            }
+            meld(funnet ? '' : 'Nummeret står ikke på deltakerlisten. Sjekk det, eller spør Ottar.');
+          } catch {
+            meld('Fikk ikke sjekket nummeret. Sjekk nettet, og prøv igjen.');
+          }
+        };
         const slagkort = (dag) =>
           jeg
             ? `<h3>${esc(jeg.navn)}</h3><div class="slagfelt">${SLAGFELT.map(
@@ -1992,21 +2066,10 @@
         $('#view').addEventListener('keydown', (e) => e.key === 'Enter' && e.target.dataset.dag && e.target.blur());
         $('#view').addEventListener('submit', async (e) => {
           e.preventDefault();
-          const nr = nummer($('#s-nr').value);
-          slagfeil = nr ? 'Sjekker …' : 'Skriv inn et mobilnummer med åtte siffer.';
-          visStatus();
-          if (!nr) return;
-          try {
-            const oppslag = await hent('spillere/' + nr),
-              funnet = oppslag && (await hentSpiller(oppslag.fields.slag.stringValue));
-            slagfeil = funnet ? '' : 'Nummeret står ikke på deltakerlisten. Sjekk det, eller spør Ottar.';
-            if (funnet) {
-              settJeg(funnet);
-              document.activeElement?.blur();
-            }
-          } catch {
-            slagfeil = 'Fikk ikke sjekket nummeret. Sjekk nettet, og prøv igjen.';
-          }
+          await registrer($('#s-nr'), (t) => {
+            slagfeil = t;
+            visStatus();
+          });
           tegnSlag();
         });
         $('#view').addEventListener('click', (e) => {
@@ -2045,7 +2108,7 @@
           [
             'Føre slag',
             [
-              'Åpne Golf og velg dagen. Skriv inn mobilnummeret ditt første gang, så husker mobilen deg.',
+              'Skriv inn mobilnummeret ditt første gang du åpner appen, så husker mobilen deg. Åpne Golf og velg dagen for å føre slag.',
               'Før inn hcp, tildelte slag og brutto slag etter runden. Du fører bare dine egne slag.',
               'Runden teller når både brutto slag og tildelte slag er ført.',
             ],
@@ -2492,7 +2555,22 @@
                 '</li>'
               : '';
           };
+          const visNummer = () => {
+            s.classList.remove('liste');
+            s.classList.add('nr');
+            $('#splash-h').textContent = 'Hvem er du?';
+            $('#innsjekk [role=status]').textContent = '';
+            vis();
+          };
+          $('#innsjekk').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await registrer($('#innsjekk input'), (t) => ($('#innsjekk [role=status]').textContent = t));
+            if (!jeg) return;
+            tegnSlag();
+            if (s.classList.contains('nr')) visStilling();
+          });
           const visStilling = async () => {
+            s.classList.remove('nr');
             s.classList.add('liste');
             $('#splash-h').textContent = 'Leaderboard';
             nyttMotto();
@@ -2501,7 +2579,7 @@
             b.hidden = STENGT && !nedtelling();
             if (!jeg) {
               tegnStilling(null);
-              if (!STENGT) $('#om').innerHTML = '<a href="#golf">Skriv inn mobilnummeret ditt under Golf</a> for å se stillingen';
+              if (!STENGT) $('#om').innerHTML = '<a href="#">Skriv inn mobilnummeret ditt</a> for å se stillingen';
               else if (aktiv()) $('#om').textContent = 'Stillingen vises for dem som har skrevet inn mobilnummeret sitt i appen';
             } else {
               const sist = les('eb28-tavle');
@@ -2520,10 +2598,12 @@
               );
             }
           };
+          // Den som ikke er registrert på denne mobilen, blir spurt om nummeret først
+          const visTavle = () => (jeg || STENGT ? visStilling() : visNummer());
           const visSplash = () => {
             if (!STENGT && (s.open || (!aktiv() && (tab.id !== 'forside' || side)))) return;
-            if (!tegn()) return HOS_CLAUDE || visStilling();
-            s.classList.remove('liste');
+            if (!tegn()) return HOS_CLAUDE || visTavle();
+            s.classList.remove('liste', 'nr');
             $('#splash-h').textContent = 'Exotic Bogeys 28';
             s.querySelector('button').textContent = HOS_CLAUDE ? 'Gå til appen' : STENGT ? 'Til leaderboard' : 'Til forsiden';
             vis();
@@ -2533,10 +2613,16 @@
             byttet = Date.now();
             if (s.classList.contains('liste')) return STENGT ? visSplash() : lukk();
             if (HOS_CLAUDE) return lukk();
-            visStilling();
+            if (s.classList.contains('nr')) return visStilling();
+            visTavle();
           };
           s.addEventListener('click', (e) => {
             if (Date.now() - byttet < 400) return; // dobbelttrykk på nedtellingen skal ikke hoppe over leaderboarden
+            if (s.classList.contains('nr') && !e.target.closest('.hopp')) return;
+            if (e.target.closest('#om a')) {
+              e.preventDefault();
+              return visNummer();
+            }
             if (s.classList.contains('liste')) {
               if (STENGT && !e.target.closest('button')) return;
               if (!STENGT && e.target.closest('button')) $('#t-forside').click();
@@ -2550,14 +2636,14 @@
           if (!STENGT) addEventListener('hashchange', lukk);
           $('#tavle').addEventListener('click', (e) => {
             e.preventDefault();
-            if (e.target.closest('a')) visStilling();
+            if (e.target.closest('a')) visTavle();
           });
           // Appen blir ofte liggende åpen på mobilen. Etter en halvtime borte regnes det som å åpne den på nytt
           let borte = Date.now();
           document.addEventListener('visibilitychange', () => {
             if (document.hidden) borte = Date.now();
             else if (Date.now() - borte > 18e5) visSplash();
-            if (!document.hidden && s.open && !s.classList.contains('liste') && !tegn()) videre();
+            if (!document.hidden && s.open && !/liste|nr/.test(s.className) && !tegn()) videre();
           });
           if (!HOS_CLAUDE) $('#tavle').innerHTML = box('Leaderboard', '#leaderboard', 'Stillingen etter rundene som er spilt');
           // Lastet appen inn en ny utgave av seg selv, fortsetter den der den var: uten splash, eller rett på leaderboarden
