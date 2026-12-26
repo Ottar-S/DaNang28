@@ -2566,7 +2566,7 @@
               : '';
           };
           const visNummer = () => {
-            clearTimeout(lukkes);
+            lukkSnart(4500);
             s.classList.add('nr');
             $('#innsjekk').reset();
             $('#innsjekk input').dataset.sist = '';
@@ -2582,7 +2582,7 @@
           };
           for (const h of ['resize', 'scroll']) visualViewport.addEventListener(h, tastatur);
           // Nummeret sjekkes av seg selv når alle åtte sifrene er skrevet. Endres det imens, teller bare det siste
-          // Står det ikke på listen, glir modulen ned igjen etter fire sekunder, hvis ingen begynner å rette det
+          // Modulen glir ned igjen etter fire sekunder når feltet står tomt eller nummeret ikke er på listen
           let lukkes = 0;
           const lukkSnart = (ms) => {
             clearTimeout(lukkes);
@@ -2594,6 +2594,7 @@
               svar = $('#innsjekk [role=status]'),
               nr = felt.value;
             svar.textContent = '';
+            if (!nr) return lukkSnart(4000);
             if (nr.length < 8) return;
             await registrer(nr, (t, igjen) => {
               if (felt.value !== nr) return;
