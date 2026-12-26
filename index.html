@@ -473,6 +473,9 @@
         max-width: 340px;
         animation: inn 0.35s;
       }
+      #splash #innsjekk p:first-child {
+        font-size: min(17px, 4.6vw);
+      }
       #innsjekk input {
         box-sizing: border-box;
         width: 100%;
@@ -1358,8 +1361,8 @@
         <button type="button">Gå til appen</button>
         <p id="stengt" hidden>Appen er stengt for øyeblikket.</p>
         <form id="innsjekk" novalidate>
-          <p>Skriv inn mobilnummeret ditt, så kjenner appen deg igjen.</p>
-          <input type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="8 siffer" />
+          <p>Skriv inn mobilnummeret ditt, 8 siffer,<br />så kjenner appen deg igjen.</p>
+          <input type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="Mobilnummer" />
           <p role="status"></p>
           <button>Neste</button>
         </form>
