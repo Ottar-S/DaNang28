@@ -1928,6 +1928,10 @@
         const kort = ({ sted, navn, under, tekst, resten }) =>
           `<article><div class="txt"><p class="sted">${sted}</p><h3>${navn}</h3>${under ? `<p class="under">${under}</p>` : ''}<p>${tekst}</p>${resten}</div></article>`;
 
+        // Antall deltakere, fra listen sist den ble hentet. 0 når den ikke er hentet, og da skrives teksten uten tall
+        const antall = () => les('eb28-tavle')?.length || 0,
+          spillere = () => (antall() ? `${antall()} ${antall() > 1 ? 'spillere' : 'spiller'}` : 'Hele gruppen');
+
         // ---------- Restaurantforslag og Opplevelser ----------
         // Restaurantforslag (sjekket 24.12.2026). gr = om grupper, bok = boks for booking: [tekst, lenke, undertekst]
         const MAT = [
@@ -1980,7 +1984,7 @@
                 adr: '16 Mỹ Đa Tây 2, Ngũ Hành Sơn',
                 merke: 'I Michelin-guiden 2026',
                 tekst: 'Én fast smaksmeny med moderne vietnamesisk mat og råvarer fra egen gård i nærheten. Sett av rundt 2,5 timer.',
-                gr: 'Hør med restauranten om bord til 10. Depositum 500 000 VND per person.',
+                gr: 'Hør med restauranten om bord til så mange. Depositum 500 000 VND per person.',
                 mat: 'Moderne vietnamesisk',
                 pris: '₫₫₫₫',
                 tid: '17.30–20.45',
@@ -1993,7 +1997,7 @@
                 merke: 'Michelin-stjerne 2026',
                 tekst:
                   'Fransk meny med fem eller åtte retter på Sơn Trà-halvøya. Restauranten holder midlertidig til i et annet lokale på hotellet. Kortbukser er ikke tillatt for menn.',
-                gr: 'Hør med restauranten om bord til 10. Depositum 1 000 000 VND per person.',
+                gr: 'Hør med restauranten om bord til så mange. Depositum 1 000 000 VND per person.',
                 mat: 'Fransk',
                 pris: '₫₫₫₫',
                 tid: '18.30–20.45',
@@ -2023,7 +2027,7 @@
                 adr: 'Indochina Mall, 74 Bạch Đằng',
                 merke: 'I Michelin-guiden 2026',
                 tekst: 'Familiedrevet steakhouse med grillet biff fra Japan, Australia og USA. Et godt valg etter en lang dag på banen.',
-                gr: 'Opptil 10 personer kan bestille på nett.',
+                gr: 'Opptil 10 personer kan bestille på nett. Er dere flere, må dere ringe.',
                 mat: 'Steakhouse',
                 pris: '₫₫₫₫',
                 tid: '11.00–22.00',
@@ -2057,7 +2061,7 @@
             under: m.merke,
             tekst: m.tekst,
             resten:
-              `<p class="gr"><b>For 10 personer:</b> ${m.gr}</p>` +
+              `<p class="gr"><b>For ${antall() ? antall() + ' personer' : 'hele gruppen'}:</b> ${m.gr}</p>` +
               (m.bok ? box(...m.bok) : '') +
               box('Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf) +
               box('Se bilder', kart(`${m.navn}, ${m.adr}, Đà Nẵng`), 'Bilder og omtaler i Google Maps') +
@@ -2119,7 +2123,6 @@
             runde: `${b.navn}${b.under ? ` (${b.under})` : ''}\n${utslag}`,
             kjoring: cap(b.tid) + ' med bil fra hotellet',
             start: utslag,
-            baller: `${les('eb28-tavle')?.length || 10} spillere`,
             inkl: '18 hull, caddie og delt golfbil',
             pris: usd + ' USD',
             lenke: { avreise: iKart, kjoring: iKart, runde: [['Mer om runden', `#golf-${d}`, 'Åpner fanen Golf']] },
@@ -2322,12 +2325,21 @@
         };
         // Alle spillerne ligger ved siden av ens egen, så bare den som er registrert, kan hente dem. Siste svar huskes til det mangler nett
         const hentAlle = async () => {
-          const { documents = [] } = (await hent(jeg.sti.replace(/\/[^/]+$/, '') + '?pageSize=100')) || {},
+          const spurt = jeg,
+            { documents = [] } = (await hent(jeg.sti.replace(/\/[^/]+$/, '') + '?pageSize=100')) || {},
             alle = documents.map((d) => spiller(d.name.split('/documents/')[1], d));
+          if (!jeg) return alle; // byttet spiller mens listen ble hentet
+          const foer = antall();
           lagre('eb28-tavle', alle);
-          const meg = alle.find((x) => x.sti === jeg?.sti);
-          if (meg && !sender && !Object.keys(usendt).length) settJeg(meg);
+          if (antall() !== foer) visAntall();
+          const meg = alle.find((x) => x.sti === jeg.sti);
+          if (meg && jeg === spurt && !sender && !Object.keys(usendt).length) settJeg(meg);
           return alle;
+        };
+        // Skriver nytt antall på siden som er åpen, uten å røre det noen holder på å fylle ut
+        const visAntall = () => {
+          if (side === 'restauranter') tegnSide();
+          else if ($('[data-k=baller]')) $('[data-k=baller]').textContent = spillere();
         };
         const settJeg = (ny) => lagre('eb28-jeg', (jeg = ny));
         // Norsk mobilnummer med åtte siffer. Landkode og mellomrom fjernes, så det mobilen fyller inn selv, også virker
@@ -2510,6 +2522,7 @@
           $('#splash').dispatchEvent(new Event('bytt'));
         });
         addEventListener('online', sendSlag);
+        document.addEventListener('visibilitychange', () => !document.hidden && jeg && hentAlle().catch(() => {}));
         // Ved åpning: send det som venter, ellers hent det som er ført på en annen telefon
         if (jeg && Object.keys(usendt).length) sendSlag();
         else if (jeg)
@@ -2517,7 +2530,10 @@
             (s) => {
               if (Object.keys(usendt).length || sender) return;
               settJeg(s);
-              if (s) return tegnSlag();
+              if (s) {
+                tegnSlag();
+                return hentAlle();
+              }
               // Slettet fra deltakerlisten
               lagre('eb28-tavle', null);
               tegnSide();
@@ -2802,14 +2818,14 @@
         const FORSLAG = [['Se forslag til opplevelser', '#opplevelser', 'Ti steder i og rundt Đà Nẵng']];
         const felt = (p, [k, navn, ikon]) => {
           const lenker = p.lenke[k] || (k === 'aktivitet' && !p[k] ? FORSLAG : []);
-          return `<li class="${p[k] ? 'set' : ''}">${svg(ikon)}<div><h3>${navn}</h3><p>${p[k] ? esc(p[k]) : 'Ikke lagt inn ennå'}</p>${lenker.map((l) => box(...l)).join('')}</div></li>`;
+          return `<li class="${p[k] ? 'set' : ''}">${svg(ikon)}<div><h3>${navn}</h3><p data-k="${k}">${p[k] ? esc(p[k]) : 'Ikke lagt inn ennå'}</p>${lenker.map((l) => box(...l)).join('')}</div></li>`;
         };
         const nesteGolf = () => {
           const d = naboDag(1);
           return d ? `<div class="nesteg">${box('Neste golfdag', `#golf-${d}`, `${cap(dato(d))}, ${BANER[PLAN[d].bane].navn}`)}</div>` : '';
         };
         const dagside = () => {
-          const p = PLAN[day],
+          const p = { ...PLAN[day], baller: spillere() },
             golf = tab.id === 'golf';
           const felter = tab.slots.filter(([k]) => !p.skjul.includes(k) && (p[k] || !BARE_UTFYLT.includes(k)));
           return (
