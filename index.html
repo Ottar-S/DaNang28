@@ -1355,7 +1355,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798285475';
+        const VERSJON = '1798285625';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1987,7 +1987,7 @@
             const oppslag = await hent('spillere/47' + nr),
               funnet = oppslag && (await hentSpiller(oppslag.fields.slag.stringValue));
             if (funnet) settJeg(funnet);
-            meld(funnet ? '' : 'Beklager ingen adgang.\nNummeret er ikke på listen.');
+            meld(funnet ? '' : 'Beklager, ingen adgang.\nNummeret ditt er ikke listet.');
           } catch {
             meld('Fikk ikke sjekket nummeret. Sjekk nettet.', true);
           }
