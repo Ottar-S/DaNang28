@@ -5,7 +5,7 @@
     <title>Exotic Bogeys 28</title>
     <meta
       name="claude:search"
-      content="Exotic Bogeys 28, reiseapp for en gruppetur til Vietnam 3. til 12. mars 2028. Forside med gruppechaten, valutakalkulator for kroner, dong og dollar, og fanene Reise, Program, Golf og Diverse. Reise, Program og Golf har felles datovelger. Diverse har egne sider med restaurantforslag og ti opplevelser. Golf viser bane, utslag og pris for fem runder, med et kort og foto for hver bane. Mobilvennlig side med et stort bilde øverst i hver fane og faner nederst. Program bytter mellom ni bilder fra området, som kan åpnes i stort. Også kalt reiseplan, reiserute eller turapp."
+      content="Exotic Bogeys 28, reiseapp for en gruppetur til Vietnam 3. til 12. mars 2028. Forside med leaderboard, deltakerliste og valutakalkulator for kroner, dong og dollar, og fanene Reise, Program, Golf og Diverse. Reise, Program og Golf har felles datovelger. Diverse har egne sider med restaurantforslag og ti opplevelser. Golf viser bane, utslag og pris for fem runder, med et kort og foto for hver bane. Mobilvennlig side med et stort bilde øverst i hver fane og faner nederst. Program bytter mellom ni bilder fra området, som kan åpnes i stort. Også kalt reiseplan, reiserute eller turapp."
     />
     <meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -1166,7 +1166,7 @@
       #deltakere {
         margin-bottom: 8px;
       }
-      :is(#neste, #tavle, #deltakere, #folk, #chat, #tips) .box {
+      :is(#neste, #tavle, #deltakere, #folk, #tips) .box {
         margin: 0;
         padding: 16px 14px;
       }
@@ -1255,7 +1255,6 @@
         <div id="neste"></div>
         <div id="tavle"></div>
         <div id="deltakere"></div>
-        <div id="chat"></div>
         <section id="valuta" aria-labelledby="valuta-h">
           <h2 id="valuta-h">Valutakalkulator</h2>
           <div class="kalk" id="v-felt">
@@ -2055,7 +2054,8 @@
           return topp + `<p id="folkstatus" role="status">${FOLKTEKST}</p><div id="folk">${sist ? deltakerliste(sist) : ''}</div>`;
         };
         const diverseside = () =>
-          '<h2>Diverse</h2><p>Regler, og tips til mat og opplevelser</p>' +
+          '<h2>Diverse</h2><p>Gruppechat, regler, og tips til mat og opplevelser</p>' +
+          box('Gruppechat', 'https://fb.me/g/6K2XlodLt/0ocjda6o', 'Exotic bogeys 28 på Facebook') +
           box('Regler og sånn', '#regler', 'Føring av slag og leaderboard') +
           box('Restaurantforslag', '#restauranter', 'Åtte steder med booking og kart') +
           box('Opplevelser', '#opplevelser', 'Ti steder det er verdt å besøke i og rundt Đà Nẵng');
@@ -2893,9 +2893,8 @@
           hent(false);
         }
 
-        // ---------- Deltakerliste og gruppechat ----------
+        // ---------- Deltakerliste ----------
         $('#deltakere').innerHTML = box('Deltakerliste', HOS_CLAUDE ? DELTAKERLISTE : '#deltakere', 'Navn, mobilnummer og hcp');
-        $('#chat').innerHTML = box('Exotic bogeys 28', 'https://fb.me/g/6K2XlodLt/0ocjda6o', 'Gruppechat på Facebook');
       }
     </script>
   </body>
