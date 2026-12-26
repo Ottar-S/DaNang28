@@ -304,9 +304,6 @@
       #splash #om {
         margin: 0 0 12px;
       }
-      #om a {
-        color: inherit;
-      }
       /* Uten liste står pallen omtrent midt på skjermen: to deler luft over og én under */
       #splash.liste:has(#motto:not(:empty))::before {
         flex: 2 1 0;
@@ -458,13 +455,16 @@
       }
       /* Mobilnummer: første gang, mellom nedtellingen og leaderboarden. Står høyt, så tastaturet ikke dekker feltet */
       #splash:not(.nr) #innsjekk,
-      #splash.nr > :not(h2, #innsjekk) {
+      #splash.nr > :not(h2, #innsjekk, #stengt) {
         display: none;
       }
       #splash.nr[open] {
         justify-content: flex-start;
         padding-top: calc(18vh + var(--over));
         overflow-y: auto;
+      }
+      #splash.nr #stengt {
+        order: 1;
       }
       #innsjekk {
         display: grid;
@@ -497,14 +497,6 @@
         margin: 10px 0 14px;
         font-size: 16px;
         line-height: 1.4;
-      }
-      #splash .hopp {
-        margin-top: 10px;
-        background: none;
-        color: #fff;
-        font-weight: 500;
-        text-decoration: underline;
-        text-underline-offset: 3px;
       }
       /* Stengt app: bare nedtellingen og leaderboarden vises */
       html.stengt body {
@@ -924,10 +916,6 @@
       #slag h3 {
         margin: 0 0 10px;
       }
-      #slag form {
-        display: grid;
-        gap: 12px;
-      }
       .slagfelt {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -961,15 +949,6 @@
       :is(#slag, #folk) [aria-invalid='true'] {
         border-color: currentColor;
         color: light-dark(#a11d1d, #ffb4a8);
-      }
-      #slag form button {
-        height: 46px;
-        border: 0;
-        border-radius: 12px;
-        background: #ffd23f;
-        color: #07333a;
-        font: inherit;
-        font-weight: 600;
       }
       #slag p {
         margin: 10px 0;
@@ -1329,7 +1308,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798281330';
+        const VERSJON = '1798281557';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1378,7 +1357,6 @@
           <input type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="Mobilnummer" />
           <p role="status"></p>
           <button>Neste</button>
-          <button type="button" class="hopp">Hopp over</button>
         </form>
       </dialog>
       <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
@@ -1977,7 +1955,7 @@
                 ([f, navn, tast]) =>
                   `<label>${navn}<input id="s-${f}" data-f="${f}" data-dag="${dag}" inputmode="${tast}" maxlength="5" autocomplete="off" value="${esc(usendt[dag]?.[f] ?? jeg.runder[dag]?.[f] ?? '')}"></label>`,
               ).join('')}</div><p role="status">${slagstatus()}</p><button type="button" id="bytt">Bytt spiller</button>`
-            : `<h3>${side ? 'Se deltakerlisten' : 'Før slag for runden'}</h3><form novalidate><label>Mobilnummeret ditt<input id="s-nr" type="tel" autocomplete="tel"></label><button>Neste</button></form><p role="status">${slagfeil}</p>`;
+            : '';
         const slagstatus = () =>
           slagfeil ||
           (Object.keys(usendt).length
@@ -1988,7 +1966,7 @@
         const visStatus = () => {
           if ($('#folkstatus')) $('#folkstatus').textContent = slagfeil || Object.keys(usendt).length ? slagstatus() : FOLKTEKST;
           const p = $('#slag [role=status]');
-          if (p) p.textContent = jeg ? slagstatus() : slagfeil;
+          if (p) p.textContent = slagstatus();
         };
         const tegnSlag = () => {
           if (side === 'deltakere') return jeg && !$('#folk') ? tegnSide() : visStatus();
@@ -2064,14 +2042,6 @@
           sendSlag();
         });
         $('#view').addEventListener('keydown', (e) => e.key === 'Enter' && e.target.dataset.dag && e.target.blur());
-        $('#view').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          await registrer($('#s-nr'), (t) => {
-            slagfeil = t;
-            visStatus();
-          });
-          tegnSlag();
-        });
         $('#view').addEventListener('click', (e) => {
           if (e.target.id !== 'bytt') return;
           if (Object.keys(usendt).length) {
@@ -2082,7 +2052,8 @@
           slagfeil = '';
           settJeg(null);
           lagre('eb28-tavle', null);
-          $('#slag').innerHTML = slagkort(day);
+          $('#slag').innerHTML = '';
+          $('#splash').dispatchEvent(new Event('bytt'));
         });
         addEventListener('online', sendSlag);
         // Ved åpning: send det som venter, ellers hent det som er ført på en annen telefon
@@ -2177,11 +2148,7 @@
         const FOLKTEKST = 'Trykk på navnet for å se slagene, og på telefonen for å ringe. Du kan bare endre dine egne slag.';
         const deltakerside = () => {
           const topp = tilbake('#forside', 'Forside') + '<h2>Deltakerliste</h2>';
-          if (!jeg)
-            return (
-              topp +
-              `<p>Bare for dem som er med på turen. Mobilen husker deg til neste gang.</p><section id="slag">${slagkort(day)}</section>`
-            );
+          if (!jeg) return topp;
           const sist = les('eb28-tavle');
           hentAlle().then(tegnFolk, () => {
             if ($('#folkstatus'))
@@ -2515,7 +2482,7 @@
             tippet;
           const nyttMotto = () => {
             // Ottar står øverst til noen har ført slag. Den som er inne, havner tilfeldig på 2. eller 3. plass
-            const meg = jeg ? jeg.navn.split(' ')[0] : 'Deg';
+            const meg = jeg.navn.split(' ')[0];
             tippet = meg === 'Ottar' ? [meg, '', ''] : Math.random() < 0.5 ? ['Ottar', meg, ''] : ['Ottar', '', meg];
             let igjen = [les('eb28-motto')].flat().filter((t) => MOTTO.includes(t));
             if (!igjen.length) igjen = MOTTO.filter((t) => t !== motto);
@@ -2559,6 +2526,7 @@
             s.classList.remove('liste');
             s.classList.add('nr');
             $('#splash-h').textContent = 'Hvem er du?';
+            $('#innsjekk').reset();
             $('#innsjekk [role=status]').textContent = '';
             vis();
           };
@@ -2577,16 +2545,9 @@
             const b = s.querySelector('button');
             b.textContent = STENGT ? 'Til nedtellingen' : 'Til forsiden';
             b.hidden = STENGT && !nedtelling();
-            if (!jeg) {
-              tegnStilling(null);
-              if (!STENGT) $('#om').innerHTML = '<a href="#">Skriv inn mobilnummeret ditt</a> for å se stillingen';
-              else if (aktiv()) $('#om').textContent = 'Stillingen vises for dem som har skrevet inn mobilnummeret sitt i appen';
-            } else {
-              const sist = les('eb28-tavle');
-              tegnStilling(sist, sist ? '' : 'Henter stillingen …');
-            }
+            const sist = les('eb28-tavle');
+            tegnStilling(sist, sist ? '' : 'Henter stillingen …');
             vis();
-            if (!jeg) return;
             try {
               const spillere = await hentAlle();
               tegnStilling(spillere);
@@ -2598,10 +2559,11 @@
               );
             }
           };
-          // Den som ikke er registrert på denne mobilen, blir spurt om nummeret først
-          const visTavle = () => (jeg || STENGT ? visStilling() : visNummer());
+          // Mobilnummeret er påkrevd første gang, både når appen er åpen og stengt. Hos Claude kan det ikke sjekkes
+          const krever = () => !jeg && !HOS_CLAUDE,
+            visTavle = () => (jeg ? visStilling() : visNummer());
           const visSplash = () => {
-            if (!STENGT && (s.open || (!aktiv() && (tab.id !== 'forside' || side)))) return;
+            if (!STENGT && (s.open || (!krever() && !aktiv() && (tab.id !== 'forside' || side)))) return;
             if (!tegn()) return HOS_CLAUDE || visTavle();
             s.classList.remove('liste', 'nr');
             $('#splash-h').textContent = 'Exotic Bogeys 28';
@@ -2613,16 +2575,11 @@
             byttet = Date.now();
             if (s.classList.contains('liste')) return STENGT ? visSplash() : lukk();
             if (HOS_CLAUDE) return lukk();
-            if (s.classList.contains('nr')) return visStilling();
             visTavle();
           };
           s.addEventListener('click', (e) => {
             if (Date.now() - byttet < 400) return; // dobbelttrykk på nedtellingen skal ikke hoppe over leaderboarden
-            if (s.classList.contains('nr') && !e.target.closest('.hopp')) return;
-            if (e.target.closest('#om a')) {
-              e.preventDefault();
-              return visNummer();
-            }
+            if (s.classList.contains('nr')) return;
             if (s.classList.contains('liste')) {
               if (STENGT && !e.target.closest('button')) return;
               if (!STENGT && e.target.closest('button')) $('#t-forside').click();
@@ -2631,9 +2588,11 @@
           });
           s.addEventListener('cancel', (e) => {
             e.preventDefault();
-            videre();
+            if (!s.classList.contains('nr')) videre();
           });
-          if (!STENGT) addEventListener('hashchange', lukk);
+          s.addEventListener('close', () => (STENGT || krever()) && visSplash());
+          s.addEventListener('bytt', visNummer);
+          addEventListener('hashchange', () => STENGT || krever() || lukk());
           $('#tavle').addEventListener('click', (e) => {
             e.preventDefault();
             if (e.target.closest('a')) visTavle();
@@ -2652,10 +2611,9 @@
           if (STENGT) {
             document.documentElement.classList.add('stengt');
             $('#stengt').hidden = false;
-            s.addEventListener('close', visSplash);
           }
-          if (forrige === 'liste') visStilling();
-          else if (STENGT || forrige !== 'lukket') visSplash();
+          if (forrige === 'liste') visTavle();
+          else if (STENGT || krever() || forrige !== 'lukket') visSplash();
         }
 
         // ---------- Golf: rull til neste eller forrige golfdag ----------
