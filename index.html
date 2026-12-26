@@ -281,7 +281,7 @@
       /* Leaderboard: samme splash, med stillingen i stedet for nedtellingen */
       #splash:not(.liste) :is(#stand, #motto),
       #motto:empty,
-      #splash.liste dl {
+      #splash.liste :is(dl, h2 + p) {
         display: none;
       }
       #splash.liste {
@@ -289,8 +289,23 @@
           linear-gradient(#0a113899, #0a1138f2 30%, var(--sea)),
           url(img/forside.jpg) 38% 50% / cover var(--sea);
       }
-      #splash.liste p {
-        margin-bottom: 12px;
+      #splash.liste[open] {
+        justify-content: flex-start;
+        padding-top: calc(28px + var(--over));
+      }
+      #splash #om {
+        margin: 0 0 12px;
+      }
+      #om a {
+        color: inherit;
+      }
+      /* Motivasjon og knapp står nederst */
+      #splash.liste button {
+        flex: none;
+        margin-top: auto;
+      }
+      #splash #motto:not(:empty) + button {
+        margin-top: 0;
       }
       #stand {
         width: 100%;
@@ -306,7 +321,7 @@
         gap: 6px;
         align-items: end;
         max-width: 340px;
-        margin: 4px auto 14px;
+        margin: 20px auto 16px;
         font-size: 15px;
         line-height: 1.25;
       }
@@ -358,7 +373,7 @@
       }
       #splash #motto {
         max-width: 340px;
-        margin: 0 0 24px;
+        margin: auto 0 24px;
         color: var(--hot);
         font-size: 20px;
         font-weight: 600;
@@ -1266,6 +1281,7 @@
         <dl></dl>
         <div id="stand">
           <div id="pall" role="img"></div>
+          <p id="om"></p>
           <ol id="stilling"></ol>
         </div>
         <p id="motto"></p>
@@ -2410,7 +2426,7 @@
               n = new Set(l.flatMap((x) => x.dager)).size,
               meg = jeg?.sti;
             $('#splash-h').textContent = 'Leaderboard';
-            $('#splash p').textContent =
+            $('#om').textContent =
               melding ||
               (n
                 ? `Stillingen etter ${n} av ${RUNDEDAGER.length} runder`
@@ -2442,9 +2458,11 @@
           const visStilling = async () => {
             s.classList.add('liste');
             nyttMotto();
-            s.querySelector('button').textContent = jeg ? 'Gå til appen' : 'Gå til Golf';
-            if (!jeg) tegnStilling(null, 'Skriv inn mobilnummeret ditt under Golf for å se stillingen');
-            else {
+            s.querySelector('button').textContent = 'Til forsiden';
+            if (!jeg) {
+              tegnStilling(null);
+              $('#om').innerHTML = '<a href="#golf">Skriv inn mobilnummeret ditt under Golf</a> for å se stillingen';
+            } else {
               const sist = les('eb28-tavle');
               tegnStilling(sist, sist ? '' : 'Henter stillingen …');
             }
@@ -2467,7 +2485,7 @@
             } else if (tab.id === 'forside' && !side && tegn()) vis();
           };
           s.addEventListener('click', (e) => {
-            if (e.target.textContent === 'Gå til Golf') location.hash = '#golf';
+            if (e.target.textContent === 'Til forsiden') $('#t-forside').click();
             lukk();
           });
           s.addEventListener('cancel', (e) => {
