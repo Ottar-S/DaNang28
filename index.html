@@ -1318,6 +1318,10 @@
         font: inherit;
         font-weight: 600;
       }
+      #view > .knapp {
+        width: 100%;
+        margin-top: 16px;
+      }
       #folk .knapp {
         width: 100%;
         margin-bottom: 14px;
@@ -2754,7 +2758,7 @@
           });
           return (
             topp +
-            `<p id="folkstatus" role="status">${folktekst()}</p>${folkknapp()}<div id="folk">${sist ? deltakerliste(sist) : ''}</div>`
+            `<p id="folkstatus" role="status">${folktekst()}</p><div id="folk">${sist ? deltakerliste(sist) : ''}</div>${folkknapp()}`
           );
         };
         const diverseside = () =>
