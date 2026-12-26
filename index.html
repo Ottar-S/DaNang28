@@ -3,11 +3,46 @@
   <head>
     <meta charset="utf-8" />
     <title>Exotic Bogeys 28</title>
+    <meta
+      name="claude:search"
+      content="Exotic Bogeys 28, reiseapp for en gruppetur til Vietnam 3. til 12. mars 2028. Forside med gruppechaten, valutakalkulator for kroner, dong og dollar, og fanene Reise, Program, Golf og Diverse. Reise, Program og Golf har felles datovelger. Diverse har egne sider med restaurantforslag og ti opplevelser. Golf viser bane, utslag og pris for fem runder, med et kort og foto for hver bane. Mobilvennlig side med et stort bilde øverst i hver fane og faner nederst. Program bytter mellom ni bilder fra området, som kan åpnes i stort. Også kalt reiseplan, reiserute eller turapp."
+    />
     <meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
-    <!-- Vises på GitHub-adressen mens appen er stengt. Samme splash som i appen, men uten vei videre -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@800&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap"
+    />
     <style>
+      /* ---------- Farger, skrifter og marger ----------
+         sea og hot: mørk blå og gul, like i lys og mørk visning. pa-hot: tekst på gult. fill og p: flater.
+         g1, k og m: grønn, tekst og dempet tekst i kort. over og under: plass til hakk og hjemlinje på mobilen */
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #062a30);
+        --ink: light-dark(#07333a, #eaf7f5);
+        --soft: light-dark(#4b6a6e, #a3c4c5);
+        --line: light-dark(#cfe0df, #1d4a50);
+        --sea: #0a1138;
+        --fill: light-dark(#e2f2ef, #0e3b42);
+        --hot: #ffd23f;
+        --pa-hot: #07333a;
+        --g1: light-dark(#3f6b47, #9ccf9f);
+        --k: light-dark(#141f1a, #f1f6f2);
+        --m: light-dark(#56625c, #b4c4bb);
+        --p: light-dark(#f5f8f5, #143a3c);
+        --tekst: 'Be Vietnam Pro', system-ui, sans-serif;
+        --kort: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
+        --over: env(safe-area-inset-top, 0px);
+        --under: env(safe-area-inset-bottom, 0px);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      /* ---------- Grunnlag ---------- */
       * {
         box-sizing: border-box;
         min-width: 0;
@@ -15,103 +50,2688 @@
       html,
       body {
         height: 100%;
-        margin: 0;
       }
       body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.5 var(--tekst);
+        overflow: hidden;
+        --g: max(16px, calc((100vw - 880px) / 2));
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      /* Rekker som sveipes sidelengs, uten synlig rullefelt */
+      :is(#bilder, #days, #galleri .rull) {
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      :is(#bilder, #days, #galleri .rull)::-webkit-scrollbar {
+        display: none;
+      }
+      /* ---------- Ramme og toppbilde ---------- */
+      #app {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: clip;
+        overscroll-behavior-y: contain;
+      }
+      #bla {
+        position: fixed;
+        left: 50%;
+        translate: -50% 0;
+        z-index: 5;
+        padding: 11px 18px;
+        border-radius: 22px;
+        background: var(--sea);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        white-space: nowrap;
+        box-shadow: 0 4px 18px #0006;
+        pointer-events: none;
+        opacity: 0;
+      }
+      #bla.opp {
+        top: calc(14px + var(--over));
+      }
+      #bla.ned {
+        bottom: calc(84px + var(--under));
+      }
+      #bla.klar {
+        background: var(--hot);
+        color: var(--pa-hot);
+      }
+      header {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        height: clamp(250px, max(36vh, 46vw), 460px);
+        padding: 0 var(--g) 10px;
+        color: #fff;
+        overflow: hidden;
+        background: var(--sea);
+      }
+      header img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 42% 55%;
+      }
+      header::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(#0a113800 68%, #0a1138b3 84%, var(--sea));
+        pointer-events: none;
+      }
+      /* Toppbildene i Program: sveip sidelengs, trykk for å åpne i stort. Knappen øverst viser navnet */
+      #bilder {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        overscroll-behavior-x: contain;
+        cursor: zoom-in;
+      }
+      #bilder img {
+        position: static;
+        flex: 0 0 100%;
+        scroll-snap-align: center;
+        scroll-snap-stop: always;
+      }
+      #forstorr {
+        position: absolute;
+        z-index: 1;
+        top: calc(6px + var(--over));
+        right: calc(var(--g) - 6px);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 6px 18px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #forstorr::before {
+        content: '';
+        position: absolute;
+        inset: 6px;
+        z-index: -1;
+        border-radius: 18px;
+        background: #0a1138b8;
+      }
+      #forstorr small {
+        font-size: 13px;
+        font-weight: 400;
+      }
+      #forstorr svg {
+        width: 18px;
+        height: 18px;
+      }
+      #forstorr:focus-visible {
+        outline: 3px solid var(--hot);
+        outline-offset: -4px;
+      }
+      header h1,
+      header p {
+        z-index: 1;
+        pointer-events: none;
+        text-shadow: 0 1px 10px #050d2e;
+      }
+      header h1 {
+        position: relative;
+        margin: 0;
+        font-size: clamp(34px, 9vw, 48px);
+        line-height: 1.05;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      header p {
+        position: relative;
+        margin: 6px 0 0;
+        font-weight: 500;
+      }
+      /* ---------- Fullskjerm: splash og bildegalleri ---------- */
+      dialog {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        margin: 0;
+        border: 0;
+        padding: 0;
+        color: #fff;
+      }
+      /* ---------- Splash med nedtelling ---------- */
+      #splash {
+        padding: 24px var(--g) max(32px, var(--under));
+        background:
+          linear-gradient(transparent 35%, #0a1138e6 68%, var(--sea)),
+          url(img/forside.jpg) 38% 50% / cover var(--sea);
+        text-align: center;
+        cursor: pointer;
+        outline: 0;
+        transition: opacity 0.35s;
+      }
+      #splash[open] {
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
         align-items: center;
-        padding: 24px 16px max(40px, env(safe-area-inset-bottom));
-        background:
-          linear-gradient(transparent 35%, #0a1138e6 68%, #0a1138),
-          url(img/forside.jpg) 38% 50% / cover #0a1138;
-        color: #fff;
-        font:
-          17px/1.5 'Be Vietnam Pro',
-          system-ui,
-          sans-serif;
-        text-align: center;
-        text-shadow: 0 1px 8px #0a1138;
       }
-      h1 {
+      #splash.ut {
+        opacity: 0;
+      }
+      #splash h2 {
         margin: 0;
         font-size: clamp(32px, 9.5vw, 56px);
         line-height: 1.15;
         letter-spacing: -0.02em;
+        text-shadow: 0 2px 16px var(--sea);
       }
-      p {
-        margin: 6px 0 0;
+      #splash p {
+        margin: 6px 0 24px;
+        font-size: 17px;
+        text-shadow: 0 1px 8px var(--sea);
       }
-      dl:not([hidden]) {
+      #splash dl {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         width: 100%;
         max-width: 520px;
-        margin: 24px 0;
+        margin: 0 0 32px;
+        background: none;
       }
-      dl div {
+      #splash dl div {
         display: flex;
+        padding: 0;
         flex-direction: column-reverse;
       }
-      dl div + div {
+      #splash dl div + div {
         border-left: 1px solid #ffffff40;
       }
-      dd {
+      #splash dd {
         margin: 0;
-        color: #ffd23f;
+        color: var(--hot);
         font-size: clamp(44px, 14vw, 72px);
         font-weight: 700;
         line-height: 1.1;
         font-variant-numeric: tabular-nums;
       }
-      dt {
+      #splash dt {
+        color: #fff;
         font-size: 15px;
       }
+      /* Leaderboard: samme splash, med stillingen i stedet for nedtellingen */
+      #splash:not(.liste) ol,
+      #splash.liste dl {
+        display: none;
+      }
+      #splash.liste {
+        background:
+          linear-gradient(#0a113899, #0a1138f2 30%, var(--sea)),
+          url(img/forside.jpg) 38% 50% / cover var(--sea);
+      }
+      #splash.liste p {
+        margin-bottom: 12px;
+      }
+      #stilling {
+        width: 100%;
+        max-width: 520px;
+        min-height: 0;
+        margin: 0 0 20px;
+        padding: 0;
+        overflow-y: auto;
+        list-style: none;
+        text-align: left;
+      }
+      #stilling li {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) 58px 58px;
+        align-items: center;
+        min-height: 35px;
+        padding: 4px 10px 4px 6px;
+        border-top: 1px solid #ffffff33;
+        font-size: 16px;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+      }
+      #stilling .hode {
+        min-height: 26px;
+        border: 0;
+        font-size: 13px;
+      }
+      #stilling li > :nth-child(n + 3) {
+        text-align: right;
+      }
+      #stilling b {
+        color: var(--hot);
+        font-size: 18px;
+      }
+      #stilling .hode b {
+        color: inherit;
+        font-size: inherit;
+        font-weight: inherit;
+      }
+      #stilling .meg {
+        border-radius: 10px;
+        background: #ffffff26;
+        font-weight: 600;
+      }
+      #stilling .om {
+        display: block;
+        padding-top: 10px;
+        font-size: 14px;
+      }
+      #splash button {
+        min-height: 52px;
+        padding: 0 32px;
+        border-radius: 26px;
+        background: var(--hot);
+        color: var(--pa-hot);
+        font-weight: 600;
+      }
+      #splash button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+      }
       @media (max-height: 480px) {
-        dl {
-          margin: 12px 0;
+        #splash p {
+          margin-bottom: 8px;
         }
-        dd {
+        #splash dl {
+          margin-bottom: 14px;
+        }
+        #splash dd {
           font-size: 44px;
         }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash {
+          transition: none;
+        }
+      }
+      /* ---------- Bildegalleri ---------- */
+      #galleri {
+        background: #060a1f;
+        overflow: hidden;
+      }
+      #galleri .rull {
+        display: flex;
+        height: 100%;
+        scroll-snap-type: x mandatory;
+        outline: 0;
+      }
+      #galleri figure {
+        flex: 0 0 100%;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        margin: 0;
+        padding: calc(68px + var(--over)) 0 calc(20px + var(--under));
+        scroll-snap-align: center;
+        scroll-snap-stop: always;
+      }
+      #galleri img {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        object-fit: contain;
+      }
+      #galleri figcaption {
+        padding: 14px 72px 0;
+        min-height: 62px;
+        text-align: center;
+        font-size: 19px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      #galleri small {
+        display: block;
+        font-size: 14px;
+        font-weight: 400;
+        color: #b9c4dd;
+      }
+      #galleri button {
+        position: absolute;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border-radius: 24px;
+        background: #ffffff26;
+        color: #fff;
+      }
+      #galleri button:focus-visible {
+        outline: 3px solid var(--hot);
+      }
+      #galleri button svg {
+        width: 24px;
+        height: 24px;
+      }
+      #galleri .lukk {
+        top: calc(12px + var(--over));
+        right: 14px;
+      }
+      #galleri .forrige,
+      #galleri .neste {
+        bottom: calc(28px + var(--under));
+      }
+      #galleri .forrige {
+        left: 14px;
+      }
+      #galleri .neste {
+        right: 14px;
+      }
+
+      /* ---------- Datorad ---------- */
+      #days {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        gap: 6px;
+        padding: 10px var(--g);
+        background: var(--sea);
+        color: #fff;
+        scroll-padding-inline: var(--g);
+      }
+      #days button {
+        position: relative;
+        flex: 1 0 52px;
+        height: 62px;
+        padding: 0 0 6px;
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.2;
+        font-size: 13px;
+      }
+      #days b {
+        font-size: 21px;
+        font-weight: 600;
+      }
+      #days [aria-pressed='true'] {
+        background: var(--hot);
+        color: var(--pa-hot);
+      }
+      #days button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      /* Spilledagene i Program: prikken er en liten golfball */
+      #days .ball::after {
+        content: '';
+        position: absolute;
+        bottom: 3px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='49' fill='%23fff'/%3E%3Cg fill='%238d9ba5'%3E%3Ccircle cx='77' cy='50' r='8'/%3E%3Ccircle cx='64' cy='73' r='8'/%3E%3Ccircle cx='37' cy='73' r='8'/%3E%3Ccircle cx='23' cy='50' r='8'/%3E%3Ccircle cx='36' cy='27' r='8'/%3E%3Ccircle cx='64' cy='27' r='8'/%3E%3Ccircle cx='50' cy='50' r='8'/%3E%3C/g%3E%3C/svg%3E")
+          center/contain no-repeat;
+      }
+      #days .ball[aria-pressed='true']::after {
+        box-shadow: 0 0 0 1px var(--pa-hot);
+      }
+      /* Reise og Golf: datoer som er slått av, trekkes sammen så alle de aktive synes uten å rulle */
+      #days.tett {
+        gap: 2px;
+      }
+      #days.tett button {
+        flex: 1 1 52px;
+        padding: 0;
+      }
+      #days.tett button:disabled {
+        flex: 1 1 16px;
+        min-width: 0;
+        font-size: 0;
+      }
+      #days.tett button:disabled b {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      #days button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: -3px;
+      }
+      /* ---------- Innhold: overskrifter og punkter ---------- */
+      main {
+        padding: 24px var(--g) 32px;
+      }
+      main h2 {
+        margin: 0;
+        font-size: 26px;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+      }
+      main > p {
+        margin: 4px 0 14px;
+        color: var(--soft);
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 14px;
+        align-items: center;
+        padding: 16px 0;
+        border-top: 1px solid var(--line);
+      }
+      li > svg {
+        width: 44px;
+        height: 44px;
+        padding: 10px;
+        border-radius: 12px;
+        background: var(--fill);
+      }
+      li h3 {
+        margin: 0;
+        font-size: 17px;
+        line-height: 1.3;
+        font-weight: 600;
+      }
+      li p {
+        margin: 2px 0 0;
+        color: var(--soft);
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+      /* ---------- Kort for baner og restauranter ---------- */
+      article {
+        margin: 0 0 20px;
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        overflow: hidden;
+        background: light-dark(#fff, #0b3238);
+        font-family: var(--kort);
+      }
+      .txt {
+        padding: 22px 20px 20px;
+      }
+      .txt p {
+        margin: 0;
+        color: var(--m);
+        line-height: 1.65;
+        max-width: 68ch;
+      }
+      .txt .sted {
+        color: var(--g1);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .txt h3 {
+        margin: 8px 0 10px;
+        color: var(--k);
+        font:
+          800 clamp(24px, 6.6vw, 32px)/1.15 'Playfair Display',
+          Georgia,
+          serif;
+        text-wrap: balance;
+      }
+      .txt .under {
+        margin: -6px 0 10px;
+        color: var(--k);
+        font-weight: 700;
+      }
+      .txt .foto {
+        margin: 12px 0 0;
+        font-size: 13px;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.25fr);
+        margin: 8px 0 0;
+        border-radius: 12px;
+        background: var(--p);
+      }
+      dl div {
+        hyphens: manual;
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: flex-end;
+        padding: 12px 10px;
+      }
+      dl div + div {
+        border-left: 1px solid var(--line);
+      }
+      dd {
+        margin: 0;
+        color: var(--k);
+        font-weight: 700;
+        line-height: 1.35;
+      }
+      dt {
+        margin-top: 4px;
+        color: var(--m);
+        font-size: 13px;
+        line-height: 1.3;
+      }
+      /* ---------- Lenkebokser ---------- */
+      .box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 18px;
+        padding: 12px 10px;
+        border-radius: 12px;
+        background: var(--p);
+        color: var(--k);
+        font-family: var(--kort);
+        text-decoration: none;
+      }
+      .box b {
+        display: block;
+        font-weight: 700;
+        line-height: 1.35;
+      }
+      .box small {
+        display: block;
+        margin-top: 4px;
+        color: var(--m);
+        font-size: 13px;
+        line-height: 1.3;
+      }
+      .box svg {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        color: var(--g1);
+      }
+      .box:focus-visible {
+        outline: 3px solid var(--g1);
+      }
+      li .box {
+        margin-top: 8px;
+      }
+      li:has(.box) {
+        align-items: start;
+      }
+      li.set p {
+        color: var(--ink);
+      }
+      svg.i {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .til {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        margin: -12px 0 6px;
+        color: var(--ink);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .til svg {
+        width: 22px;
+        height: 22px;
+      }
+      .til:focus-visible {
+        outline: 3px solid var(--ink);
+      }
+      main h2.omr {
+        margin: 28px 0 12px;
+        font-size: 21px;
+      }
+      .mat {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      }
+      .mat article {
+        margin: 0;
+      }
+      .txt .gr {
+        margin-top: 10px;
+      }
+      .txt .gr b {
+        color: var(--k);
+      }
+      .mat .box + .box {
+        margin-top: 8px;
+      }
+      .mat dl {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(min-content, auto);
+      }
+      #view > .box {
+        margin: 0 0 18px;
+        padding: 14px;
+      }
+      #view > .box:has(+ .box) {
+        margin-bottom: 8px;
+      }
+      /* ---------- Valutakalkulator ---------- */
+      #valuta {
+        margin-top: 32px;
+        font-family: var(--kort);
+      }
+      #valuta h2 {
+        font-family: var(--tekst);
+      }
+      .kalk {
+        display: grid;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      #slag {
+        margin: 20px 0 18px;
+        padding: 16px 14px 6px;
+        border-radius: 12px;
+        background: var(--p);
+      }
+      #slag h3 {
+        margin: 0 0 10px;
+      }
+      #slag form {
+        display: grid;
+        gap: 12px;
+      }
+      .slagfelt {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      :is(#slag, #folk) label {
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      :is(#slag, #folk) input {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: 46px;
+        margin-top: 4px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        color: inherit;
+        font: inherit;
+        font-size: 17px;
+      }
+      .slagfelt .feil {
+        grid-column: 1/-1;
+        margin: 0 !important;
+        color: light-dark(#a11d1d, #ffb4a8);
+        font-weight: 600;
+        white-space: normal;
+      }
+      :is(#slag, #folk) [aria-invalid='true'] {
+        border-color: currentColor;
+        color: light-dark(#a11d1d, #ffb4a8);
+      }
+      #slag form button {
+        height: 46px;
+        border: 0;
+        border-radius: 12px;
+        background: #ffd23f;
+        color: #07333a;
+        font: inherit;
+        font-weight: 600;
+      }
+      #slag p {
+        margin: 10px 0;
+        font-size: 14px;
+      }
+      #bytt {
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #folk {
+        display: grid;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      #folk article {
+        margin: 0;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--p);
+        color: var(--k);
+        font-family: var(--kort);
+      }
+      .person {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 68px;
+        padding: 8px 0;
+      }
+      #folk small {
+        display: block;
+        color: var(--m);
+        font-size: 13px;
+        font-weight: 400;
+      }
+      .person a {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        margin-right: -12px;
+        color: var(--g1);
+      }
+      #folk details {
+        border-top: 1px solid var(--line);
+      }
+      #folk summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 48px;
+        padding: 6px 0;
+        font-weight: 600;
+        line-height: 1.3;
+        list-style: none;
+        cursor: pointer;
+      }
+      #folk summary::-webkit-details-marker {
+        display: none;
+      }
+      #folk svg {
+        flex: none;
+        width: 22px;
+        height: 22px;
+      }
+      #folk summary svg {
+        transition: transform 0.16s;
+      }
+      #folk [open] > summary svg {
+        transform: rotate(180deg);
+      }
+      #folk .slagfelt {
+        padding-bottom: 14px;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      #folk .slagfelt b {
+        display: block;
+        font-size: 18px;
+      }
+      #view .regel {
+        margin: 0 0 12px;
+        color: var(--ink);
+        line-height: 1.5;
+      }
+      .kalk label {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 10px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--p);
+        color: var(--k);
+        cursor: text;
+      }
+      .kalk label > span:first-child {
+        grid-column: 1/-1;
+        color: var(--m);
+        font-size: 13px;
+      }
+      .kalk input {
+        width: 100%;
+        height: 36px;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: none;
+        color: inherit;
+        font: 700 22px/1.2 var(--kort);
+        font-variant-numeric: tabular-nums;
+      }
+      .kalk label > b {
+        color: var(--g1);
+        font-weight: 700;
+      }
+      #valuta #v-felt {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #v-felt label {
+        grid-template-columns: minmax(0, 1fr) auto 44px;
+        padding-right: 4px;
+        transition: transform 0.16s;
+      }
+      .grep {
+        grid-column: 3;
+        grid-row: 1/3;
+        align-self: stretch;
+        width: 44px;
+        min-height: 56px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        color: var(--soft);
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .grep svg {
+        width: 24px;
+        height: 24px;
+        pointer-events: none;
+      }
+      .grep:focus-visible {
+        outline: 3px solid var(--ink);
+      }
+      #v-felt label > span:first-child {
+        grid-column: 1/3;
+      }
+      #v-felt .dras {
+        z-index: 3;
+        position: relative;
+        transition: none;
+        box-shadow: 0 8px 24px #0005;
+        background: light-dark(#fff, #1d4a50);
+        outline: 2px solid var(--hot);
+      }
+      .dras .grep {
+        cursor: grabbing;
+      }
+      #v-felt.slipp label {
+        transition: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #v-felt label {
+          transition: none;
+        }
+      }
+      .dong {
+        display: flex;
+        align-items: center;
+        height: 36px;
+        font: 700 22px/1.2 var(--kort);
+        font-variant-numeric: tabular-nums;
+      }
+      .speil {
+        position: relative;
+        flex: 0 1 auto;
+        min-width: 16px;
+        height: 36px;
+      }
+      .speil input {
+        position: absolute;
+        inset: 0;
+      }
+      .speil i {
+        display: block;
+        visibility: hidden;
+        white-space: pre;
+        font-style: normal;
+        padding-right: 2px;
+        overflow: hidden;
+      }
+      .nuller {
+        margin-left: 4px;
+        color: var(--soft);
+      }
+      .kalk label:focus-within {
+        outline: 3px solid var(--g1);
+      }
+      #home.skriv {
+        padding-bottom: 70vh;
+      }
+      #v-info {
+        margin: 12px 0 0;
+        color: var(--soft);
+        font-size: 14px;
+      }
+      #k-hent {
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        margin-top: 14px;
+        padding: 0 20px;
+        border-radius: 12px;
+        background: var(--hot);
+        color: var(--pa-hot);
+        font-weight: 700;
+      }
+      #k-hent[aria-busy='true'] {
+        opacity: 0.7;
+      }
+      #k-svar {
+        margin: 8px 0 0;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--fill);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      #k-hent:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+      #valuta summary {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        margin-top: 4px;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        list-style: none;
+      }
+      #valuta summary::-webkit-details-marker {
+        display: none;
+      }
+      #valuta details .kalk {
+        margin-top: 8px;
+      }
+      #k-nullstill {
+        min-height: 44px;
+        padding: 0;
+        margin-top: 4px;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #valuta summary:focus-visible,
+      #k-nullstill:focus-visible {
+        outline: 3px solid var(--ink);
+      }
+      @media (min-width: 700px) {
+        .kalk {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        details .kalk {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      /* ---------- Forside og Opplevelser ---------- */
+      :is(#neste, #tavle):not(:empty),
+      #deltakere {
+        margin-bottom: 8px;
+      }
+      :is(#neste, #tavle, #deltakere, #folk, #chat, #tips) .box {
+        margin: 0;
+        padding: 16px 14px;
+      }
+      #neste .box {
+        background: var(--fill);
+      }
+      #neste small:first-child {
+        margin: 0 0 4px;
+        color: var(--ink);
+        font-weight: 600;
+      }
+      #neste b {
+        font-size: 19px;
+      }
+      #tips {
+        margin-top: 14px;
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      }
+      /* ---------- Meny nederst ---------- */
+      nav {
+        display: flex;
+        padding: 6px max(6px, calc(var(--g) - 10px)) calc(6px + var(--under));
+        border-top: 1px solid var(--line);
+        background: var(--bg);
+      }
+      nav button {
+        flex: 1 1 auto;
+        min-height: 54px;
+        padding: 4px 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--soft);
+      }
+      nav svg {
+        width: 52px;
+        height: 28px;
+        padding: 3px 0;
+        border-radius: 14px;
+      }
+      nav [aria-selected='true'] {
+        color: var(--ink);
+        font-weight: 700;
+      }
+      nav [aria-selected='true'] svg {
+        background: var(--hot);
+        color: var(--pa-hot);
+      }
+      nav button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: -3px;
+        border-radius: 12px;
       }
     </style>
   </head>
   <body>
-    <h1>Exotic Bogeys 28</h1>
-    <p id="om" hidden>Avreise til Vietnam om</p>
-    <dl id="tall" hidden></dl>
-    <p>Appen er stengt for øyeblikket.</p>
+    <div id="app">
+      <header>
+        <img id="topp" src="img/forside.jpg" alt="Dragebroen og fyrverkeri over Han-elven i Đà Nẵng om natten" />
+        <div id="bilder" hidden></div>
+        <button id="forstorr" type="button" aria-haspopup="dialog" hidden></button>
+        <h1>Exotic Bogeys 28</h1>
+        <p>Vietnam, 3.–12. mars 2028</p>
+      </header>
+      <div id="days" role="group" aria-label="Velg dato"></div>
+      <main id="view" role="tabpanel"></main>
+      <div id="bla" aria-hidden="true"></div>
+      <dialog id="splash" aria-labelledby="splash-h" tabindex="-1">
+        <h2 id="splash-h">Exotic Bogeys 28</h2>
+        <p>Avreise til Vietnam om</p>
+        <dl></dl>
+        <ol id="stilling"></ol>
+        <button type="button">Gå til appen</button>
+      </dialog>
+      <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
+      <main id="home" role="tabpanel" aria-labelledby="t-forside" hidden>
+        <div id="neste"></div>
+        <div id="tavle"></div>
+        <div id="deltakere"></div>
+        <div id="chat"></div>
+        <section id="valuta" aria-labelledby="valuta-h">
+          <h2 id="valuta-h">Valutakalkulator</h2>
+          <div class="kalk" id="v-felt">
+            <label for="v-vnd"
+              ><span>Vietnamesiske dong</span
+              ><span class="dong"
+                ><span class="speil"
+                  ><i aria-hidden="true"></i
+                  ><input id="v-vnd" inputmode="numeric" autocomplete="off" aria-label="Vietnamesiske dong, i tusen" /></span
+                ><span class="nuller">000</span></span
+              ><b>VND</b></label
+            >
+            <label for="v-nok"><span>Norske kroner</span><input id="v-nok" inputmode="decimal" autocomplete="off" /><b>NOK</b></label>
+            <label for="v-usd"><span>Amerikanske dollar</span><input id="v-usd" inputmode="decimal" autocomplete="off" /><b>USD</b></label>
+          </div>
+          <p id="v-info" aria-live="polite"></p>
+          <button id="k-hent" type="button">Oppdater kursen</button>
+          <p id="k-svar" role="status" hidden></p>
+          <details>
+            <summary>Skriv inn kursen selv</summary>
+            <div class="kalk">
+              <label for="k-nok"><span>1 dollar i kroner</span><input id="k-nok" inputmode="decimal" autocomplete="off" /><b>NOK</b></label>
+              <label for="k-vnd"><span>1 dollar i dong</span><input id="k-vnd" inputmode="decimal" autocomplete="off" /><b>VND</b></label>
+            </div>
+            <button id="k-nullstill" type="button">Slett min egen kurs</button>
+          </details>
+        </section>
+      </main>
+    </div>
+    <nav role="tablist" aria-label="Faner"></nav>
     <script>
-      // Hele kalenderdager til avreisen 3. mars 2028. Fra avreisedagen vises bare at appen er stengt
-      const AVREISE = new Date(2028, 2, 3);
-      const nedtelling = () => {
-        const n = new Date(),
-          // Samme dato m måneder fram, eller siste dag i måneden hvis datoen ikke finnes
-          fram = (m) => {
-            const siste = new Date(n.getFullYear(), n.getMonth() + m + 1, 0).getDate();
-            return new Date(n.getFullYear(), n.getMonth() + m, Math.min(n.getDate(), siste));
+      {
+        // ---------- Hjelpere ----------
+        const $ = (s) => document.querySelector(s);
+        const cap = (s) => s[0].toUpperCase() + s.slice(1);
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+        const svg = (p) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+        const samlet = (innhold) => `<span style="white-space:nowrap">${innhold}</span>`; // holdes samlet på én linje
+        // Lagring på enheten. Kan være sperret i nettleseren, og da går appen videre uten
+        const les = (k) => {
+            try {
+              return JSON.parse(localStorage.getItem(k));
+            } catch {
+              return null;
+            }
+          },
+          lagre = (k, v) => {
+            try {
+              v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
+            } catch {}
           };
-        if (fram(0) >= AVREISE) return [];
-        let m = 0;
-        while (fram(m + 1) <= AVREISE) m++;
-        const dager = Math.round((AVREISE - fram(m)) / 864e5);
-        return [
-          [Math.floor(m / 12), 'år', 'år'],
-          [m % 12, 'måned', 'måneder'],
-          [Math.floor(dager / 7), 'uke', 'uker'],
-          [dager % 7, 'dag', 'dager'],
+
+        // ---------- Turen ----------
+        // Alle dager er datoer i mars 2028
+        const FORSTE = 3,
+          SISTE = 12,
+          DAGER = Array.from({ length: SISTE - FORSTE + 1 }, (_, i) => FORSTE + i);
+        const iMars = (d) => new Date(2028, 2, d);
+        const ukedag = (d, f) => iMars(d).toLocaleDateString('nb-NO', { weekday: f }).replace('.', '');
+        const dato = (d) => `${ukedag(d, 'long')} ${d}. mars`;
+
+        // ---------- Ikoner ----------
+        const IKON = {
+          fly: '<path d="M3 13l18-9-6 17-4-7z"/><path d="M11 14l10-10"/>',
+          flagg: '<path d="M9 19V3l9 4-9 4"/><path d="M4 20c4-2 12-2 16 0"/>',
+          bil: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="17" r="1.800"/><circle cx="16.500" cy="17" r="1.800"/>',
+          pil: '<path d="M8 16L16 8M9 8h7v7"/>',
+          forstorr: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
+          lukk: '<path d="M6 6l12 12M18 6L6 18"/>',
+          frem: '<path d="M9 5l7 7-7 7"/>',
+          tilbake: '<path d="M15 5l-7 7 7 7"/>',
+          ned: '<path d="M6 9l6 6 6-6"/>',
+          telefon: '<path d="M6 3h3l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',
+          grep: '<path d="M5 8h14M5 12h14M5 16h14"/>',
+          hus: '<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>',
+          transport: '<path d="M3 13l18-9-6 17-4-7z"/>',
+          seng: '<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="12" r="1.6"/>',
+          info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>',
+          kalender: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+          kopp: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.500a2.500 2.500 0 0 1 0 5H16M8 3v3M12 3v3"/>',
+          kompass: '<circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/>',
+          bestikk: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2.500 0-3.500-2.500-3.500-5.500S15 3 17 3z"/>',
+          klokke: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+          spillere:
+            '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>',
+          hake: '<path d="M4 12.500l5 5L20 6.500"/>',
+          seddel: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/>',
+          ruter:
+            '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
+        };
+
+        // ---------- Golfbaner ----------
+        // tid = kjøretid fra hotellet (anslag), yd = lengde fra bakerste tee, foto = hull og kilde. Bildet ligger i img/ under samme navn som banen
+        const BANER = {
+          legend: {
+            sted: 'Ngũ Hành Sơn',
+            tid: 'ca. 20 min',
+            navn: 'Legend Danang Golf Resort',
+            under: 'Norman Course',
+            tekst:
+              'Greg Normans linksbane på sandgrunn langs kysten i Đà Nẵng. Hull 16 er et par 3 med høytliggende green, to dype bunkere og utsikt mot havet og Cham-øyene.',
+            par: 72,
+            yd: '7 190',
+            lengde: 'Lengde',
+            design: 'Greg Norman',
+            foto: ['Hull 16', 'dananggolfclub.com'],
+            web: 'https://dananggolfclub.com/norman-course',
+          },
+          bana: {
+            sted: 'Hòa Vang',
+            tid: 'ca. 45 min',
+            navn: 'Bà Nà Hills Golf Club',
+            tekst:
+              'Luke Donalds første banedesign, tegnet sammen med IMG ved foten av Bà Nà-fjellet. Dalhull, bekker og grønne fjell på alle kanter. Svært lang fra bakerste tee, så vi velger utslagssted med omhu. Banen har flomlys for kveldsgolf.',
+            par: 72,
+            yd: '7 857',
+            design: 'Luke Donald',
+            foto: ['Hull 6', 'banahillsgolf.com'],
+            web: 'https://banahillsgolf.com/',
+          },
+          hoiana: {
+            sted: 'Duy Xuyên',
+            tid: 'ca. 50 min',
+            navn: 'Hoiana Shores Golf Club',
+            tekst:
+              'Robert Trent Jones Jr. sin linksbane på sanddynene sør for Hội An, med utsikt mot Cham-øyene. Rangert blant Asias beste baner, og vertsbane for Asia-Pacific Amateur Championship i oktober 2027.',
+            par: 71,
+            yd: '7 004',
+            design: 'R. Trent Jones Jr.',
+            foto: ['Hull 16', 'hoiana.com'],
+            web: 'https://hoiana.com/golf/',
+          },
+          montgomerie: {
+            sted: 'Điện Bàn',
+            tid: 'ca. 25 min',
+            navn: 'Montgomerie Links Golf Club',
+            tekst: 'Colin Montgomeries bane i linksstil på sandgrunn mellom Đà Nẵng og Hội An, nær Marmorfjellene. Åpnet i 2008.',
+            par: 72,
+            yd: '7 090',
+            lengde: 'Lengde',
+            design: 'Colin Montgomerie',
+            foto: ['Hull 12', 'montgomerielinks.com'],
+            web: 'https://montgomerielinks.com/',
+          },
+        };
+
+        // ---------- Lenker og kart ----------
+        const HOTELL = 'HAIAN Beach Hotel & Spa, 278 Võ Nguyên Giáp, Đà Nẵng';
+        const kart = (q) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+        const rute = (til) =>
+          `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(HOTELL)}&destination=${encodeURIComponent(til + ', Đà Nẵng, Vietnam')}&travelmode=driving`;
+        // Lenkeboks: tekst, lenke, undertekst (uten undertekst vises nettstedet)
+        const box = (tekst, lenke, under) => {
+          const ny = lenke.startsWith('https') ? ' target="_blank" rel="noopener"' : '';
+          under ||= lenke.includes('google.com/maps') ? 'Google Maps' : new URL(lenke).hostname;
+          return `<a class="box" href="${esc(lenke)}"${ny}><span><b>${tekst}</b><small>${under}</small></span>${svg(IKON.pil)}</a>`;
+        };
+        // Listen Ottar redigerer hos Claude, med egen tilgang. Appen viser en kopi fra databasen. Navn og mobilnumre skal ikke stå i appen
+        const DELTAKERLISTE = 'https://claude.ai/artifact/UXphZ5eE1HhHPfdimhEAQx';
+        const tilbake = (lenke, navn) => `<a class="til" href="${lenke}">${svg(IKON.tilbake)}Tilbake til ${navn}</a>`;
+        // Faktarad nederst i et kort: [navn, verdi]. Rader uten verdi utelates
+        const fakta = (rader) =>
+          `<dl>${rader
+            .filter(([, v]) => v)
+            .map(([navn, v]) => `<div><dt>${navn}</dt><dd>${v}</dd></div>`)
+            .join('')}</dl>`;
+        // Kort for en bane eller en restaurant
+        const kort = ({ sted, navn, under, tekst, resten }) =>
+          `<article><div class="txt"><p class="sted">${sted}</p><h3>${navn}</h3>${under ? `<p class="under">${under}</p>` : ''}<p>${tekst}</p>${resten}</div></article>`;
+
+        // ---------- Restaurantforslag og Opplevelser ----------
+        // Restaurantforslag (sjekket 24.12.2026). gr = om grupper, bok = boks for booking: [tekst, lenke, undertekst]
+        const MAT = [
+          [
+            'Ved stranden',
+            [
+              {
+                navn: 'Mỹ Hạnh Seafood',
+                adr: '3–5 Võ Nguyên Giáp',
+                merke: 'I Michelin-guiden 2026',
+                tekst: 'Sjømat rett ved stranden, med terrasse mot havet og levende fisk og skalldyr i tanker. Mest kjent for mantisreker.',
+                gr: 'Michelin anbefaler stedet for grupper.',
+                mat: 'Sjømat',
+                pris: '₫₫₫',
+                tid: '09.00–23.00',
+                bok: ['Bestill bord', 'https://www.myhanhseafood.vn'],
+                tlf: '+84 96 774 86 68',
+              },
+              {
+                navn: 'Bếp Cuốn',
+                adr: '31–33 Trần Bạch Đằng',
+                merke: 'I Michelin-guiden 2026',
+                tekst: 'Uformelt sted med ruller, wraps og retter fra både nord og sør i Vietnam. Fint for en første smak av landet.',
+                gr: 'Har store bord. Booking på telefon.',
+                mat: 'Vietnamesisk',
+                pris: '₫₫',
+                tid: '10.30–21.00',
+                tlf: '+84 702 689 989',
+              },
+            ],
+          ],
+          [
+            'Middag med litt ekstra',
+            [
+              {
+                navn: 'Si Dining',
+                adr: '1 Giang Châu 2, Ngũ Hành Sơn',
+                merke: 'I Michelin-guiden 2026',
+                tekst:
+                  'Moderne italiensk med vekt på dagens fangst. Faste menyer eller à la carte, med vinpakke til. Restauranten oppgir rundt 1 000 000 VND per person uten vin.',
+                gr: 'Er dere flere enn 8, må dere ringe eller skrive på WhatsApp. Depositum 500 000 VND per person.',
+                mat: 'Italiensk',
+                pris: '₫₫',
+                tid: '17.30–21.30',
+                bok: ['Bestill bord', 'https://www.tablecheck.com/en/si-dining-vietnam/reserve/message'],
+                tlf: '+84 774 464 441',
+              },
+              {
+                navn: 'Nén Danang',
+                adr: '16 Mỹ Đa Tây 2, Ngũ Hành Sơn',
+                merke: 'I Michelin-guiden 2026',
+                tekst: 'Én fast smaksmeny med moderne vietnamesisk mat og råvarer fra egen gård i nærheten. Sett av rundt 2,5 timer.',
+                gr: 'Hør med restauranten om bord til 10. Depositum 500 000 VND per person.',
+                mat: 'Moderne vietnamesisk',
+                pris: '₫₫₫₫',
+                tid: '17.30–20.45',
+                bok: ['Bestill bord', 'https://www.tablecheck.com/nen-danang-restaurant/reserve'],
+                tlf: '+84 847 148 866',
+              },
+              {
+                navn: 'La Maison 1888',
+                adr: 'InterContinental Danang, Sơn Trà',
+                merke: 'Michelin-stjerne 2026',
+                tekst:
+                  'Fransk meny med fem eller åtte retter på Sơn Trà-halvøya. Restauranten holder midlertidig til i et annet lokale på hotellet. Kortbukser er ikke tillatt for menn.',
+                gr: 'Hør med restauranten om bord til 10. Depositum 1 000 000 VND per person.',
+                mat: 'Fransk',
+                pris: '₫₫₫₫',
+                tid: '18.30–20.45',
+                bok: ['Bestill bord', 'https://www.tablecheck.com/en/intercontinental-danang-la-maison/reserve/landing'],
+                tlf: '+84 236 3938 888',
+              },
+            ],
+          ],
+          [
+            'Sentrum, ved Han-elven',
+            [
+              {
+                navn: 'Madame Lân',
+                adr: '4 Bạch Đằng, Hải Châu',
+                merke: 'I Michelin-guiden 2026',
+                tekst:
+                  'Stort, gult hus med lykter og bord både ute og inne. Bred meny fra hele Vietnam, blant annet byens stekte fiskeruller.',
+                gr: 'Bookingskjemaet tar store grupper.',
+                mat: 'Vietnamesisk',
+                pris: '₫₫',
+                tid: '06.30–21.30',
+                bok: ['Bestill bord', 'https://madamelan.vn/dat-cho'],
+                tlf: '+84 905 697 555',
+              },
+              {
+                navn: 'Olivia’s Prime',
+                adr: 'Indochina Mall, 74 Bạch Đằng',
+                merke: 'I Michelin-guiden 2026',
+                tekst: 'Familiedrevet steakhouse med grillet biff fra Japan, Australia og USA. Et godt valg etter en lang dag på banen.',
+                gr: 'Opptil 10 personer kan bestille på nett.',
+                mat: 'Steakhouse',
+                pris: '₫₫₫₫',
+                tid: '11.00–22.00',
+                bok: ['Bestill bord', 'https://oliviasprime.com/make-a-reservation?reservation_location=danang'],
+                tlf: '+84 908 163 352',
+              },
+            ],
+          ],
+          [
+            'Kveld i Hội An',
+            [
+              {
+                navn: 'Morning Glory Signature',
+                adr: '41 Nguyễn Phúc Chu, Hội An',
+                merke: '',
+                tekst: 'Lokale retter fra Hội An hos den kjente kokken Ms Vy, med balkong mot elven. Be om balkongbord når dere bestiller.',
+                gr: 'Bestill gjerne en uke før når dere er så mange.',
+                mat: 'Vietnamesisk',
+                pris: '',
+                tid: 'Middag fra 17.30',
+                bok: ['Bestill bord', 'https://tastevietnam.asia'],
+                tlf: '+84 235 224 1555',
+              },
+            ],
+          ],
         ];
-      };
-      const tegn = () => {
-        const l = nedtelling(),
-          tall = document.getElementById('tall');
-        document.getElementById('om').hidden = tall.hidden = !l.length;
-        tall.innerHTML = l.map(([n, en, flere]) => `<div><dt>${n === 1 ? en : flere}</dt><dd>${n}</dd></div>`).join('');
-      };
-      document.addEventListener('visibilitychange', tegn);
-      tegn();
+        const spisested = (m) =>
+          kort({
+            sted: m.adr,
+            navn: m.navn,
+            under: m.merke,
+            tekst: m.tekst,
+            resten:
+              `<p class="gr"><b>For 10 personer:</b> ${m.gr}</p>` +
+              (m.bok ? box(...m.bok) : '') +
+              box('Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf) +
+              box('Se bilder', kart(`${m.navn}, ${m.adr}, Đà Nẵng`), 'Bilder og omtaler i Google Maps') +
+              box('Vis rute i kart', rute(m.navn + ', ' + m.adr)) +
+              fakta([
+                ['Kjøkken', m.mat],
+                ['Prisnivå', m.pris],
+                ['Åpent', m.tid],
+              ]),
+          });
+        const matside = () =>
+          tilbake('#diverse', 'Diverse') +
+          `<h2>Restaurantforslag</h2><p>Ingenting er bestilt. Prisnivå går fra ₫ til ${samlet('₫₫₫₫')}. Åpningstider og priser ble sjekket i desember 2026, så sjekk dem igjen før dere bestiller.</p>` +
+          MAT.map(([t, l]) => `<h2 class="omr">${t}</h2><div class="mat">${l.map(spisested).join('')}</div>`).join('');
+        // Opplevelser (sjekket 24.12.2026), nærmest hotellet først: [navn, lenke, undertekst]
+        const DF = 'https://danangfantasticity.com/en/';
+        const TIPS = [
+          ['Marmorfjellene', DF + 'marble-mountains', 'Grotter, pagoder og utsikt. Åpent 07–17'],
+          ['Dragebroen', DF + 'countdown-event/the-dragon-show', 'Spruter ild og vann fredag til søndag kl. 21'],
+          ['Cham-museet', 'https://chammuseum.vn', 'Gamle skulpturer nær Dragebroen. Åpent 07–17'],
+          ['Han-markedet', DF + 'shopping/han-market', 'Mat, klær og suvenirer i sentrum. Åpent ca. 06–19'],
+          ['Lady Buddha på Sơn Trà', DF + 'linh-ung-pagoda', '67 meter høy statue med utsikt over byen. Gratis'],
+          [
+            'Gamlebyen i Hội An',
+            DF + 'discovery/hoi-an-ancient-town-entrance-tickets-2026',
+            'Lykter, elv og gamle handelshus. Finest om kvelden',
+          ],
+          ['Kurvbåt i kokosskogen', DF + 'bay-mau-coconut-forest', 'Båttur mellom palmene ved Hội An. Åpent 07.30–18.30'],
+          ['Hải Vân-passet', DF + 'hai-van-pass', 'Kjøretur med havutsikt og gammelt fort på toppen'],
+          [
+            'Golden Bridge og Bà Nà Hills',
+            DF + 'outstanding-complexes/sun-world-ba-na-hills-3',
+            'Broen som holdes av to hender. Taubane opp',
+          ],
+          ['Mỹ Sơn', DF + 'my-son-sanctuary', 'Tempelruiner i jungelen på UNESCOs liste. Åpent 06–18'],
+        ];
+        let fraDag = 0; // satt når Opplevelser åpnes fra en dag i programmet
+        const oppside = () =>
+          (fraDag ? tilbake('#program-' + fraDag, 'programmet') : tilbake('#diverse', 'Diverse')) +
+          `<h2>Opplevelser</h2><p>Ti steder i og rundt Đà Nẵng, omtrent de nærmeste først. Åpningstidene ble sjekket i desember 2026, så sjekk dem igjen før dere drar.</p><div id="tips">${TIPS.map(([n, u, s]) => box(n, u, s.replace(/Åpent.*$/, samlet))).join('')}</div>`;
+
+        // ---------- Program, reise og golf dag for dag ----------
+        // Runder: dato, bane og pris i dollar per person
+        const RUNDER = { 4: ['legend', 198], 6: ['bana', 152], 7: ['hoiana', 346], 9: ['legend', 166], 10: ['montgomerie', 164] };
+        const PA_BANEN = 9 * 60; // kl. 09.00, en time før første mulige utslag
+        const klokke = (min) => [Math.floor(min / 60), min % 60].map((n) => String(n).padStart(2, '0')).join('.');
+        const golfdag = (d, [bane, usd]) => {
+          const b = BANER[bane],
+            avreise = PA_BANEN - parseInt(b.tid.replace(/\D+/, '')),
+            iKart = [['Vis rute i kart', rute(b.navn)]],
+            utslag = 'Utslag mellom kl. 10.00 og 12.00',
+            ankomst = d === FORSTE + 1;
+          return {
+            bane,
+            avreiseMin: ankomst ? null : avreise,
+            avreise: ankomst
+              ? `Settes når flytiden er klar. Kjøreturen fra hotellet tar ${b.tid}.`
+              : `Forslag: kl. ${klokke(avreise)} fra hotellet\nKjøreturen tar ${b.tid}. Da er dere på banen kl. 09.00, en time før første mulige utslag.`,
+            runde: `${b.navn}${b.under ? ` (${b.under})` : ''}\n${utslag}`,
+            kjoring: cap(b.tid) + ' med bil fra hotellet',
+            start: utslag,
+            baller: '10 spillere',
+            inkl: '18 hull, caddie og delt golfbil',
+            pris: usd + ' USD',
+            lenke: { avreise: iKart, kjoring: iKart, runde: [['Mer om runden', `#golf-${d}`, 'Åpner fanen Golf']] },
+          };
+        };
+        // PLAN[dato]: tekst per felt (feltene står i FANER). skjul = felt som ikke vises den dagen, lenke = bokser under et felt
+        const PLAN = Object.fromEntries(DAGER.map((d) => [d, { skjul: [], lenke: {}, ...(RUNDER[d] && golfdag(d, RUNDER[d])) }]));
+        for (const d of DAGER) {
+          const p = PLAN[d];
+          if (d > 4) p.frokost = 'Inkludert på HAIAN Beach Hotel & Spa';
+          else p.skjul.push('frokost');
+          if (p.bane) p.skjul.push('aktivitet');
+        }
+        for (const d of [FORSTE, SISTE]) PLAN[d].skjul.push('aktivitet', 'middag', 'hotell');
+        // Avreise 3. mars. Rutetidene er Thai Airways sin vinterrute 2026/27, sjekket 25.12.2026. Ingenting er bestilt
+        Object.assign(PLAN[3], {
+          avgang: 'Oslo lufthavn Gardermoen til Da Nang\nAvgangstid settes når flyet er bestilt.',
+          fly: 'Oslo lufthavn Gardermoen til Da Nang\nIkke bestilt ennå.\n\nForslag: Thai Airways via Bangkok. Med dagens rutetider går flyet fra Oslo kl. 13.20 og lander i Da Nang lørdag kl. 09.45.',
+          lenke: {
+            avgang: [['Mer om flyreisen', '#reise-3', 'Åpner fanen Reise']],
+            fly: [
+              ['Oslo til Da Nang', 'https://www.thaiairways.com/flights/en-no/flights-from-oslo-to-da-nang', 'Priser hos Thai Airways'],
+            ],
+          },
+        });
+        // Hotellet vises på ankomstdagen. Utsjekk 12. mars er innen kl. 12.00
+        PLAN[4].hotell = 'HAIAN Beach Hotel & Spa\n278 Võ Nguyên Giáp, Đà Nẵng\nTlf. +84 236 2228 666\nInnsjekk fra kl. 15.00';
+        PLAN[4].lenke.hotell = [
+          ['Hotellets nettside', 'https://haianbeachhotelspa.com/'],
+          ['Vis i kart', kart(HOTELL)],
+        ];
+        // Hjemreise 12. mars. Ikke bestilt ennå
+        PLAN[12].hjemreise = 'Da Nang til Oslo lufthavn Gardermoen\nAvgangstid settes når flyet er bestilt.';
+        // Aktiviteter (5., 8. og 11. mars) og middager (4.-11. mars) fylles inn her, f.eks. 8: { aktivitet: 'Marmorfjellene\nKl. 10', middag: 'Sted\nTid' }
+        const FYLT_UT = {};
+        for (const d in FYLT_UT) Object.assign(PLAN[d], FYLT_UT[d]);
+
+        // Banekort øverst på en golfdag
+        const banekort = (bane) => {
+          const b = BANER[bane],
+            n = Object.values(RUNDER).filter(([x]) => x === bane).length;
+          return kort({
+            sted: `${b.sted} · ${b.tid} · ${n} ${n > 1 ? 'runder' : 'runde'}`,
+            navn: b.navn,
+            under: b.under,
+            tekst: b.tekst,
+            resten:
+              box('Banens nettside', b.web) +
+              fakta([
+                ['Par', b.par],
+                [b.lengde || 'Bakerste tee', b.yd + ' yd'],
+                ['Design', b.design],
+              ]) +
+              `<p class="foto">Bildet øverst: ${b.foto[0]} · Foto: ${b.foto[1]}</p>`,
+          });
+        };
+
+        // ---------- Faner ----------
+        // Toppbilde per fane: fil, navn, utsnitt. Program bytter mellom BILDER, Golf viser dagens bane, andre faner bruker forsidebildet
+        // Fly: Alexandru-Bogdan Ghita, Diverse: Kevin Charit (Unsplash-lisens). Golf: banenes egne foto
+        const TOPP = {
+            reise: ['fly', 'Rutefly på vei inn for landing i skumringen', '50% 80%'],
+            diverse: ['diverse', 'Matvogn og restaurant under lyktene i Hội An', '50% 45%'],
+          },
+          FORSIDE = ['forside', 'Dragebroen og fyrverkeri over Han-elven i Đà Nẵng om natten', ''];
+        // Bilder i rotasjon i Program (Unsplash-lisens). Fotografer i samme rekkefølge: Huong Ho, Thach Tran, Prasopchok,
+        // Christian (axcreativeagency), Nik V, Yusuke Hatano, Thanh Soledas, Ronin, Juup Schram
+        const BILDER = [
+          ['danang', 'Dragebroen', '0% 50%'],
+          ['strand', 'Stranden i Đà Nẵng', '70% 50%'],
+          ['goldenbridge', 'Golden Bridge', '72% 50%'],
+          ['ladybuddha', 'Lady Buddha', '50% 32%'],
+          ['marmorfjellene', 'Marmorfjellene', '65% 60%'],
+          ['hoian', 'Gamlebyen i Hội An', '70% 75%'],
+          ['lanterner', 'Lanterner i Hội An', '50% 40%'],
+          ['kurvbat', 'Kurvbåt i kokosskogen', '50% 66%'],
+          ['haivan', 'Hải Vân-passet', '80% 60%'],
+        ];
+        const fil = (f) => `img/${f}.jpg`;
+        for (const f of [...Object.values(TOPP).map(([f]) => f), ...Object.keys(BANER)]) new Image().src = fil(f); // hentes på forhånd
+        const TITLER = { 3: 'Avreisedag', 4: 'Ankomstdag', 12: 'Hjemreise?' }; // overskrift i stedet for dato
+        // av = datoer som ikke kan velges, titler = overskrift per dato, slots = [felt i PLAN, navn, ikon]
+        const FANER = [
+          { id: 'forside', name: 'Forside', icon: IKON.hus },
+          {
+            id: 'reise',
+            name: 'Reise',
+            titler: TITLER,
+            av: [5, 6, 7, 8, 9, 10, 11],
+            icon: IKON.fly,
+            slots: [
+              ['fly', 'Fly og transport', IKON.transport],
+              ['hotell', 'Overnatting', IKON.seng],
+              ['info', 'Praktisk informasjon', IKON.info],
+            ],
+          },
+          {
+            id: 'program',
+            name: 'Program',
+            titler: { ...Object.fromEntries(Object.keys(RUNDER).map((d) => [d, BANER[PLAN[d].bane].navn])), ...TITLER }, // golfdagene får banenavnet
+            icon: IKON.kalender,
+            slots: [
+              ['avgang', 'Avreise fra Gardermoen', IKON.fly],
+              ['frokost', 'Frokost på hotellet', IKON.kopp],
+              ['avreise', 'Avreise til golf', IKON.bil],
+              ['runde', 'Golf', IKON.flagg],
+              ['aktivitet', 'Opplevelser/aktivitet', IKON.kompass],
+              ['hjemreise', 'Avreise', IKON.fly],
+              ['middag', 'Middag', IKON.bestikk],
+            ],
+          },
+          {
+            id: 'golf',
+            name: 'Golf',
+            av: DAGER.filter((d) => !RUNDER[d]),
+            icon: IKON.flagg,
+            slots: [
+              ['kjoring', 'Kjøretid', IKON.bil],
+              ['start', 'Starttid', IKON.klokke],
+              ['baller', 'Spillere', IKON.spillere],
+              ['inkl', 'Inkludert', IKON.hake],
+              ['pris', 'Pris per person', IKON.seddel],
+            ],
+          },
+          {
+            id: 'diverse',
+            name: 'Diverse',
+            icon: IKON.ruter,
+          },
+        ];
+
+        // ---------- Tilstand ----------
+        const today = new Date();
+        // valgt er datoen brukeren har valgt, day er den som vises (nærmeste aktive dato i fanen). side er en underside av Diverse eller Forside
+        let tab = FANER[0],
+          side = '',
+          day = DAGER.find((d) => iMars(d).toDateString() === today.toDateString()) || FORSTE,
+          valgt = day;
+        const fane = (id) => FANER.find((t) => t.id === id),
+          aktive = () => DAGER.filter((d) => !tab.av?.includes(d)),
+          // Neste (1) eller forrige (-1) aktive dato i fanen
+          naboDag = (steg) => aktive()[aktive().indexOf(day) + steg];
+
+        // ---------- Slag: hver spiller fører sine egne ----------
+        // Lagres i Firestore, ett dokument per spiller: { navn, runder: { <dato>: { hcp, slag, brutto } } }.
+        // hcp, mobil og plass kommer fra deltakerlisten og kan bare endres med en egen nøkkel.
+        // spillere/<landkode og mobilnummer> = { slag: stien til dokumentet }.
+        // Reglene i databasen gir bare svar på nummer man alt kan, og bare runder kan endres. Ingen navn eller numre står i appen
+        const PROSJEKT = 'danang28-42561',
+          HOS_CLAUDE = /claude/.test(location.hostname), // utgaven hos Claude når ikke databasen, så der er det ingen føring av slag
+          BASE = `https://firestore.googleapis.com/v1/projects/${PROSJEKT}/databases/(default)/documents/`,
+          SLAGFELT = [
+            ['hcp', 'Hcp', 'decimal'],
+            ['slag', 'Tildelte slag', 'numeric'],
+            ['brutto', 'Brutto slag', 'numeric'],
+          ];
+        // Tastefeil stoppes her, for ett galt tall kan flytte hele stillingen: [minste, største, melding]
+        const GRENSER = {
+          slag: [0, 99, 'Tildelte slag må være et helt tall fra 0 til 99.'],
+          brutto: [50, 200, 'Brutto slag må være et helt tall fra 50 til 200.'],
+        };
+        // Tallet hvis det er helt og innenfor grensene, ellers null
+        const slagtall = (f, t) => (/^\d+$/.test(t ?? '') && +t >= GRENSER[f][0] && +t <= GRENSER[f][1] ? +t : null);
+        let jeg = les('eb28-jeg'), // { sti, navn, runder }, det databasen sist svarte
+          usendt = les('eb28-slag') || {}, // { <dato>: { <felt>: verdi } }, skrevet uten å være lagret ennå
+          sender = false,
+          slagfeil = '';
+        const spiller = (sti, d) => ({
+          sti,
+          navn: d.fields.navn.stringValue,
+          hcp: d.fields.hcp?.stringValue || '',
+          mobil: d.fields.mobil?.stringValue || '',
+          plass: +(d.fields.plass?.integerValue ?? 99),
+          runder: Object.fromEntries(
+            Object.entries(d.fields.runder?.mapValue.fields || {}).map(([dag, r]) => [
+              dag,
+              Object.fromEntries(Object.entries(r.mapValue.fields || {}).map(([f, v]) => [f, v.stringValue])),
+            ]),
+          ),
+        });
+        const hent = async (sti) => {
+          const s = await fetch(BASE + sti);
+          if (s.status === 404) return null;
+          if (!s.ok) throw s;
+          return s.json();
+        };
+        const hentSpiller = async (sti) => {
+          const d = await hent(sti);
+          return d && spiller(sti, d);
+        };
+        // Alle spillerne ligger ved siden av ens egen, så bare den som er registrert, kan hente dem. Siste svar huskes til det mangler nett
+        const hentAlle = async () => {
+          const { documents = [] } = (await hent(jeg.sti.replace(/\/[^/]+$/, '') + '?pageSize=100')) || {},
+            alle = documents.map((d) => spiller(d.name.split('/documents/')[1], d));
+          lagre('eb28-tavle', alle);
+          const meg = alle.find((x) => x.sti === jeg?.sti);
+          if (meg && !sender && !Object.keys(usendt).length) settJeg(meg);
+          return alle;
+        };
+        const settJeg = (ny) => lagre('eb28-jeg', (jeg = ny));
+        // Norske numre med åtte siffer får 47 foran. Andre må skrives med + eller 00 og landkode
+        const nummer = (t) => {
+          const n = t.replace(/[^\d+]/g, '').replace(/^(\+|00)/, '');
+          return /^\d{8}$/.test(n) ? '47' + n : /^\d{9,15}$/.test(n) ? n : '';
+        };
+        const slagkort = (dag) =>
+          jeg
+            ? `<h3>${esc(jeg.navn)}</h3><div class="slagfelt">${SLAGFELT.map(
+                ([f, navn, tast]) =>
+                  `<label>${navn}<input id="s-${f}" data-f="${f}" data-dag="${dag}" inputmode="${tast}" maxlength="5" autocomplete="off" value="${esc(usendt[dag]?.[f] ?? jeg.runder[dag]?.[f] ?? '')}"></label>`,
+              ).join('')}</div><p role="status">${slagstatus()}</p><button type="button" id="bytt">Bytt spiller</button>`
+            : `<h3>${side ? 'Se deltakerlisten' : 'Før slag for runden'}</h3><form novalidate><label>Mobilnummeret ditt<input id="s-nr" type="tel" autocomplete="tel"></label><button>Neste</button></form><p role="status">${slagfeil}</p>`;
+        const slagstatus = () =>
+          slagfeil ||
+          (Object.keys(usendt).length
+            ? sender
+              ? 'Lagrer …'
+              : 'Ikke lagret ennå. Appen prøver igjen når du har nett.'
+            : 'Du fører bare dine egne slag.');
+        const visStatus = () => {
+          if ($('#folkstatus')) $('#folkstatus').textContent = slagfeil || Object.keys(usendt).length ? slagstatus() : FOLKTEKST;
+          const p = $('#slag [role=status]');
+          if (p) p.textContent = jeg ? slagstatus() : slagfeil;
+        };
+        const tegnSlag = () => {
+          if (side === 'deltakere') return jeg && !$('#folk') ? tegnSide() : visStatus();
+          if ($('#slag') && !$('#slag').contains(document.activeElement) && !$('#slag .feil')) $('#slag').innerHTML = slagkort(day);
+          else visStatus();
+        };
+        // Sender alt som venter, samlet. Det som skrives imens, blir med i neste runde
+        const sendSlag = async () => {
+          if (sender || !jeg || !Object.keys(usendt).length) return;
+          const { sti } = jeg,
+            pakke = structuredClone(usendt),
+            felter = Object.entries(pakke).flatMap(([dag, r]) => Object.keys(r).map((f) => [dag, f]));
+          sender = true;
+          visStatus();
+          let igjen = false;
+          try {
+            const s = await fetch(
+              `${BASE}${sti}?currentDocument.exists=true&` +
+                felter.map(([dag, f]) => 'updateMask.fieldPaths=' + encodeURIComponent(`runder.\`${dag}\`.${f}`)).join('&'),
+              {
+                method: 'PATCH',
+                body: JSON.stringify({
+                  fields: {
+                    runder: {
+                      mapValue: {
+                        fields: Object.fromEntries(
+                          Object.entries(pakke).map(([dag, r]) => [
+                            dag,
+                            { mapValue: { fields: Object.fromEntries(Object.entries(r).map(([f, v]) => [f, { stringValue: v }])) } },
+                          ]),
+                        ),
+                      },
+                    },
+                  },
+                }),
+              },
+            );
+            if (!s.ok) throw s;
+            const svar = spiller(sti, await s.json());
+            if (jeg?.sti === sti) {
+              settJeg(svar);
+              for (const [dag, f] of felter)
+                if (usendt[dag]?.[f] === pakke[dag][f]) {
+                  delete usendt[dag][f];
+                  if (!Object.keys(usendt[dag]).length) delete usendt[dag];
+                }
+              lagre('eb28-slag', usendt);
+              slagfeil = '';
+              igjen = true;
+            }
+          } catch (e) {
+            if (e.status === 403 || e.status === 404) slagfeil = 'Slagene ble ikke lagret. Si fra til Ottar.';
+          }
+          sender = false;
+          if (igjen && Object.keys(usendt).length) sendSlag();
+          else tegnSlag();
+        };
+        $('#view').addEventListener('change', (e) => {
+          const { f, dag } = e.target.dataset;
+          if (!f || !dag) return;
+          const v = e.target.value.trim(),
+            galt = v && GRENSER[f] && slagtall(f, v) === null,
+            felt = e.target.closest('.slagfelt');
+          e.target.setAttribute('aria-invalid', !!galt);
+          felt.querySelector(`.feil[data-f=${f}]`)?.remove();
+          if (galt)
+            return felt.insertAdjacentHTML(
+              'beforeend',
+              `<p class="feil" data-f="${f}" role="alert">${GRENSER[f][2]} Tallet er ikke lagret.</p>`,
+            );
+          (usendt[dag] ??= {})[f] = v;
+          lagre('eb28-slag', usendt);
+          sendSlag();
+        });
+        $('#view').addEventListener('keydown', (e) => e.key === 'Enter' && e.target.dataset.dag && e.target.blur());
+        $('#view').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const nr = nummer($('#s-nr').value);
+          slagfeil = nr ? 'Sjekker …' : 'Skriv inn et mobilnummer med åtte siffer.';
+          visStatus();
+          if (!nr) return;
+          try {
+            const oppslag = await hent('spillere/' + nr),
+              funnet = oppslag && (await hentSpiller(oppslag.fields.slag.stringValue));
+            slagfeil = funnet ? '' : 'Nummeret står ikke på deltakerlisten. Sjekk det, eller spør Ottar.';
+            if (funnet) {
+              settJeg(funnet);
+              document.activeElement?.blur();
+            }
+          } catch {
+            slagfeil = 'Fikk ikke sjekket nummeret. Sjekk nettet, og prøv igjen.';
+          }
+          tegnSlag();
+        });
+        $('#view').addEventListener('click', (e) => {
+          if (e.target.id !== 'bytt') return;
+          if (Object.keys(usendt).length) {
+            slagfeil = 'Vent til slagene er lagret før du bytter.';
+            sendSlag();
+            return visStatus();
+          }
+          slagfeil = '';
+          settJeg(null);
+          lagre('eb28-tavle', null);
+          $('#slag').innerHTML = slagkort(day);
+        });
+        addEventListener('online', sendSlag);
+        // Ved åpning: send det som venter, ellers hent det som er ført på en annen telefon
+        if (jeg && Object.keys(usendt).length) sendSlag();
+        else if (jeg)
+          hentSpiller(jeg.sti).then(
+            (s) => {
+              if (Object.keys(usendt).length || sender) return;
+              settJeg(s);
+              tegnSlag();
+            },
+            () => {},
+          );
+
+        // ---------- Tegning ----------
+        $('#days').innerHTML = DAGER.map((d) => `<button data-d="${d}" id="d${d}">${cap(ukedag(d, 'short'))}<b>${d}</b></button>`).join('');
+        $('nav').innerHTML = FANER.map(
+          (t) =>
+            `<button id="t-${t.id}" role="tab" aria-controls="${t.id === 'forside' ? 'home' : 'view'}" data-t="${t.id}">${svg(t.icon)}${t.name}</button>`,
+        ).join('');
+        // Regler og sånn: [overskrift, avsnitt]. Bare det som er avtalt, og som appen regner etter
+        const REGLER = [
+          [
+            'Føre slag',
+            [
+              'Åpne Golf og velg dagen. Skriv inn mobilnummeret ditt første gang, så husker mobilen deg.',
+              'Før inn hcp, tildelte slag og brutto slag etter runden. Du fører bare dine egne slag.',
+              'Runden teller når både brutto slag og tildelte slag er ført.',
+            ],
+          ],
+          [
+            'Leaderboard',
+            [
+              'Netto er brutto slag minus tildelte slag. Resultatet for en runde er netto mot banens par.',
+              'Alle rundene teller. Snittet av resultatene avgjør, og lavest snitt leder.',
+              'Eksempel med par 72: Brutto 88 og 15 tildelte slag gir netto 73, altså +1. Blir neste runde +5, er snittet +3.',
+              'Leaderboarden vises når appen åpnes, fra første golfrunde er ferdig 4. mars.',
+            ],
+          ],
+          [
+            'Stå over en runde',
+            [
+              'Mangler du en runde, får du det høyeste resultatet noen hadde den runden, pluss ett slag. Det skjer dagen etter runden, og rettes hvis du fører slagene senere.',
+              'En stjerne bak antall runder viser at spilleren mangler én eller flere runder. Har ingen ført runden, teller den ikke.',
+            ],
+          ],
+        ];
+        const regelside = () =>
+          tilbake('#diverse', 'Diverse') +
+          '<h2>Regler og sånn</h2><p>Dette gjelder for golfen på turen.</p>' +
+          REGLER.map(([t, l]) => `<h2 class="omr">${t}</h2>${l.map((x) => `<p class="regel">${x}</p>`).join('')}`).join('');
+        // Deltakerlisten: hentes fra databasen etter at mobilnummeret er sjekket, så ingen navn eller numre står i appen
+        // Under hvert navn ligger golfrundene, en utfolding per bane. Alle ser alles tall, men bare ens egne er felter man kan skrive i
+        const rundetall = (x, d) => {
+          const meg = x.sti === jeg.sti;
+          return SLAGFELT.map(([f, navn, tast]) => {
+            const v = (meg ? (usendt[d]?.[f] ?? jeg.runder[d]?.[f]) : x.runder[d]?.[f]) ?? '';
+            return meg
+              ? `<label>${navn}<input data-f="${f}" data-dag="${d}" inputmode="${tast}" maxlength="5" autocomplete="off" value="${esc(v)}"></label>`
+              : `<div>${navn}<b>${esc(v) || '–'}</b></div>`;
+          }).join('');
+        };
+        const deltakerrad = (x) => {
+          const { sti, navn, hcp, mobil } = x,
+            nr = mobil && '+' + mobil.replace(/^47(\d{3})(\d\d)(\d{3})$/, '47 $1 $2 $3');
+          return (
+            `<article><div class="person"><div><b>${esc(navn)}</b><small>${[hcp && 'hcp ' + esc(hcp), nr ? esc(nr) : 'Mobil mangler'].filter(Boolean).join(' · ')}</small></div>` +
+            (nr ? `<a href="tel:+${esc(mobil)}" aria-label="Ring ${esc(navn)}, ${esc(nr)}">${svg(IKON.telefon)}</a>` : '') +
+            `</div><details data-k="${esc(sti)}"><summary>Golfrunder${svg(IKON.ned)}</summary>${Object.keys(RUNDER)
+              .map(
+                (d) =>
+                  `<details data-k="${esc(sti)}/${d}"><summary><span>${BANER[RUNDER[d][0]].navn}<small>${cap(dato(+d))}</small></span>${svg(IKON.ned)}</summary><div class="slagfelt">${rundetall(x, d)}</div></details>`,
+              )
+              .join('')}</details></article>`
+          );
+        };
+        const deltakerliste = (alle) =>
+          [...alle]
+            .sort((a, b) => a.plass - b.plass)
+            .map(deltakerrad)
+            .join('');
+        // Nye tall fra databasen skal ikke lukke det som er foldet ut, eller ta et felt noen skriver i
+        const tegnFolk = (alle) => {
+          const folk = $('#folk');
+          if (!folk || folk.contains(document.activeElement) || folk.querySelector('.feil')) return;
+          const apne = new Set([...folk.querySelectorAll('[open]')].map((x) => x.dataset.k));
+          folk.innerHTML = deltakerliste(alle);
+          for (const x of folk.querySelectorAll('details')) x.open = apne.has(x.dataset.k);
+        };
+        const FOLKTEKST = 'Trykk på telefonen for å ringe. Du kan bare endre dine egne slag.';
+        const deltakerside = () => {
+          const topp = tilbake('#forside', 'Forside') + '<h2>Deltakerliste</h2>';
+          if (!jeg)
+            return (
+              topp +
+              `<p>Bare for dem som er med på turen. Mobilen husker deg til neste gang.</p><section id="slag">${slagkort(day)}</section>`
+            );
+          const sist = les('eb28-tavle');
+          hentAlle().then(tegnFolk, () => {
+            if ($('#folkstatus'))
+              $('#folkstatus').textContent = sist
+                ? 'Uten nett. Dette er listen sist den ble hentet.'
+                : 'Fikk ikke hentet listen. Sjekk nettet.';
+          });
+          return topp + `<p id="folkstatus" role="status">${FOLKTEKST}</p><div id="folk">${sist ? deltakerliste(sist) : ''}</div>`;
+        };
+        const diverseside = () =>
+          '<h2>Diverse</h2><p>Regler, og tips til mat og opplevelser</p>' +
+          box('Regler og sånn', '#regler', 'Føring av slag og leaderboard') +
+          box('Restaurantforslag', '#restauranter', 'Åtte steder med booking og kart') +
+          box('Opplevelser', '#opplevelser', 'Ti steder det er verdt å besøke i og rundt Đà Nẵng');
+        const SIDER = { deltakere: deltakerside, regler: regelside, restauranter: matside, opplevelser: oppside };
+        // Disse feltene vises bare når de er fylt ut. Andre tomme felt viser «Ikke lagt inn ennå»
+        const BARE_UTFYLT = ['avgang', 'avreise', 'runde', 'hjemreise'];
+        const FORSLAG = [['Se forslag til opplevelser', '#opplevelser', 'Ti steder i og rundt Đà Nẵng']];
+        const felt = (p, [k, navn, ikon]) => {
+          const lenker = p.lenke[k] || (k === 'aktivitet' && !p[k] ? FORSLAG : []);
+          return `<li class="${p[k] ? 'set' : ''}">${svg(ikon)}<div><h3>${navn}</h3><p>${p[k] ? esc(p[k]) : 'Ikke lagt inn ennå'}</p>${lenker.map((l) => box(...l)).join('')}</div></li>`;
+        };
+        const nesteGolf = () => {
+          const d = naboDag(1);
+          return d ? `<div class="nesteg">${box('Neste golfdag', `#golf-${d}`, `${cap(dato(d))}, ${BANER[PLAN[d].bane].navn}`)}</div>` : '';
+        };
+        const dagside = () => {
+          const p = PLAN[day],
+            golf = tab.id === 'golf';
+          const felter = tab.slots.filter(([k]) => !p.skjul.includes(k) && (p[k] || !BARE_UTFYLT.includes(k)));
+          return (
+            `<h2>${tab.titler?.[day] || cap(dato(day))}</h2><p>${tab.name}, dag ${day - FORSTE + 1} av ${DAGER.length}</p>` +
+            (golf ? banekort(p.bane) + (HOS_CLAUDE ? '' : `<section id="slag">${slagkort(day)}</section>`) : '') +
+            `<ul>${felter.map((f) => felt(p, f)).join('')}</ul>` +
+            (golf ? nesteGolf() : '')
+          );
+        };
+        // Program får neste bilde hver gang fanen åpnes, og bildene kan sveipes. Plassen i rekken huskes på hver enhet
+        let bilde = les('eb28-bilde') ?? -1,
+          forrigeFane = '';
+        const velgBilde = (i) => {
+          bilde = BILDER[i] ? i : 0;
+          lagre('eb28-bilde', bilde);
+          const navn = BILDER[bilde][1];
+          $('#forstorr').setAttribute('aria-label', `Vis bildet i stort: ${navn}, ${bilde + 1} av ${BILDER.length}`);
+          $('#forstorr').innerHTML = `${navn} <small>${bilde + 1}/${BILDER.length}</small>${svg(IKON.forstorr)}`;
+        };
+        // Bildet som ligger midt i en sveipbar rekke
+        const midt = (rekke) => Math.round(rekke.scrollLeft / rekke.clientWidth);
+        $('#bilder').innerHTML = BILDER.map(
+          ([f, navn, utsnitt]) => `<img src="${fil(f)}" alt="${navn}" loading="lazy" style="object-position:${utsnitt}">`,
+        ).join('');
+        $('#bilder').addEventListener('scroll', (e) => e.target.clientWidth && midt(e.target) !== bilde && velgBilde(midt(e.target)), {
+          passive: true,
+        });
+        // Bildet som hører til fanen: dagens bane i Golf, ellers fanens eget eller forsidebildet
+        const toppbilde = () => {
+          if (tab.id !== 'golf') return TOPP[tab.id] || FORSIDE;
+          const { bane } = PLAN[day];
+          return [bane, `${BANER[bane].foto[0]} på ${BANER[bane].navn}`, ''];
+        };
+        const tegnTopp = () => {
+          const program = tab.id === 'program',
+            nyFane = tab.id !== forrigeFane;
+          forrigeFane = tab.id;
+          $('#bilder').hidden = $('#forstorr').hidden = !program;
+          $('#topp').hidden = program;
+          if (program) {
+            if (!nyFane) return;
+            velgBilde(bilde + 1);
+            $('#bilder').scrollLeft = bilde * $('#bilder').clientWidth;
+            return;
+          }
+          const [f, navn, utsnitt] = toppbilde(),
+            t = $('#topp');
+          if (t.getAttribute('src') !== fil(f)) t.src = fil(f);
+          t.alt = navn;
+          t.style.objectPosition = utsnitt;
+        };
+        const tegnDatoer = () => {
+          const rad = $('#days');
+          rad.classList.toggle('tett', !!tab.av);
+          for (const b of rad.children) {
+            const d = +b.dataset.d,
+              ball = tab.id === 'program' && !!PLAN[d].bane;
+            b.disabled = !!tab.av?.includes(d);
+            b.classList.toggle('ball', ball);
+            b.setAttribute('aria-pressed', d === day);
+            b.setAttribute('aria-label', dato(d) + (ball ? ', golf' : ''));
+          }
+          const b = $('#d' + day);
+          rad.scrollLeft = b.offsetLeft - (rad.clientWidth - b.offsetWidth) / 2;
+        };
+        const tegnSide = () => {
+          // Er datoen slått av i fanen, vises nærmeste aktive. Valget huskes til de andre fanene
+          day = aktive().sort((a, b) => Math.abs(a - valgt) - Math.abs(b - valgt))[0];
+          const hjem = tab.id === 'forside' && !side,
+            diverse = tab.id === 'diverse' || !!side; // undersidene har ingen datoer
+          $('#home').hidden = !hjem;
+          $('#view').hidden = hjem;
+          $('#days').hidden = hjem || diverse;
+          for (const b of $('nav').children) {
+            const on = b.dataset.t === tab.id;
+            b.setAttribute('aria-selected', on);
+            b.tabIndex = on ? 0 : -1;
+          }
+          tegnTopp();
+          if (hjem) return;
+          $('#home').classList.remove('skriv');
+          $('#view').setAttribute('aria-labelledby', 't-' + tab.id);
+          $('#view').innerHTML = diverse ? (SIDER[side] || diverseside)() : dagside();
+          if (!diverse) tegnDatoer();
+        };
+
+        // ---------- Neste i programmet (forsiden) ----------
+        // Neste punkt i programmet, øverst på forsiden. Hvert punkt vises til tiden er ute: minutter etter midnatt i Vietnam (UTC+7).
+        // Gardermoen-dagen følger norsk tid (UTC+1). Frokost er utelatt. Aktivitet og middag kommer med når de fylles ut.
+        const HENDELSER = DAGER.flatMap((d) => {
+          const p = PLAN[d],
+            bane = BANER[p.bane]?.navn,
+            l = [],
+            ny = (tittel, naar, min, utc = 7) => l.push({ d, tittel, naar, slutt: Date.UTC(2028, 2, d, -utc, min) });
+          if (p.avgang) ny('Avreise fra Gardermoen', '', 1440, 1);
+          if (p.avreiseMin) ny('Avreise til golf: ' + bane, `forslag kl. ${klokke(p.avreiseMin)}`, p.avreiseMin);
+          if (p.aktivitet) ny(p.aktivitet.split('\n')[0], '', 1020);
+          if (p.hjemreise) ny('Avreise fra Da Nang', '', 1440);
+          if (p.middag) ny('Middag: ' + p.middag.split('\n')[0], '', 1320);
+          if (bane) ny('Golf: ' + bane, 'utslag kl. 10.00–12.00', 720);
+          return l.sort((a, b) => a.slutt - b.slutt);
+        });
+        const visNeste = () => {
+          const n = HENDELSER.find((h) => h.slutt > Date.now());
+          $('#neste').innerHTML = n
+            ? `<a class="box" href="#program-${n.d}"><span><small>Neste i programmet</small><b>${esc(n.tittel)}</b><small>${cap(dato(n.d))}${n.naar ? ', ' + n.naar : ''}</small></span>${svg(IKON.pil)}</a>`
+            : '';
+        };
+        setInterval(visNeste, 60000);
+        document.addEventListener('visibilitychange', visNeste);
+        visNeste();
+
+        // ---------- Adresser og menyvalg ----------
+        // Adressen viser bare fanen, f.eks. #program. Lenker med dag (#golf-6) åpner dagen og kortes ned til #golf
+        const skrivAdresse = () => {
+          try {
+            history.replaceState(null, '', '#' + (side || tab.id));
+          } catch {}
+        };
+        const lesAdresse = () => {
+          const [, navn, dag] = /^#([a-z]+)(?:-(\d+))?$/.exec(location.hash) || [],
+            forrige = side;
+          side = SIDER[navn] ? navn : '';
+          if (side === 'opplevelser' && !forrige) fraDag = tab.id === 'program' ? day : 0;
+          if (side !== forrige) $('#app').scrollTop = 0;
+          tab = side ? fane(side === 'deltakere' ? 'forside' : 'diverse') : fane(navn) || tab;
+          if (DAGER.includes(+dag)) valgt = +dag;
+          tegnSide();
+          if (dag) skrivAdresse();
+        };
+        const visFane = () => {
+          side = '';
+          tegnSide();
+          skrivAdresse();
+        };
+        $('#days').addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (b && !b.disabled) {
+            valgt = +b.dataset.d;
+            visFane();
+          }
+        });
+        $('nav').addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (b) {
+            tab = fane(b.dataset.t);
+            visFane();
+            $('#app').scrollTop = 0;
+          }
+        });
+        $('nav').addEventListener('keydown', (e) => {
+          const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+          if (s) {
+            tab = FANER[(FANER.indexOf(tab) + s + FANER.length) % FANER.length];
+            visFane();
+            $('#t-' + tab.id).focus();
+          }
+        });
+        addEventListener('hashchange', lesAdresse);
+        lesAdresse();
+
+        // ---------- Splash: nedtelling til avreise ----------
+        // Vises når appen åpnes på forsiden, fram til avreisedagen. Teller hele kalenderdager, så tallene skifter ved midnatt
+        {
+          const s = $('#splash'),
+            AVREISE = iMars(FORSTE);
+          const nedtelling = () => {
+            const n = new Date(),
+              // Samme dato m måneder fram, eller siste dag i måneden hvis datoen ikke finnes
+              fram = (m) => {
+                const siste = new Date(n.getFullYear(), n.getMonth() + m + 1, 0).getDate();
+                return new Date(n.getFullYear(), n.getMonth() + m, Math.min(n.getDate(), siste));
+              };
+            if (fram(0) >= AVREISE) return;
+            let m = 0;
+            while (fram(m + 1) <= AVREISE) m++;
+            const dager = Math.round((AVREISE - fram(m)) / 864e5);
+            return [
+              [Math.floor(m / 12), 'år', 'år'],
+              [m % 12, 'måned', 'måneder'],
+              [Math.floor(dager / 7), 'uke', 'uker'],
+              [dager % 7, 'dag', 'dager'],
+            ];
+          };
+          const lukk = () => {
+              if (!s.open || s.classList.contains('ut')) return;
+              s.classList.add('ut');
+              setTimeout(
+                () => {
+                  s.close();
+                  s.classList.remove('ut');
+                },
+                matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350,
+              );
+            },
+            tegn = () => {
+              const l = nedtelling();
+              if (l)
+                $('#splash dl').innerHTML = l.map(([n, en, flere]) => `<div><dt>${n === 1 ? en : flere}</dt><dd>${n}</dd></div>`).join('');
+              return l;
+            },
+            vis = () => {
+              if (s.open) return;
+              s.showModal();
+              s.focus();
+            };
+
+          // Leaderboard: tar over for nedtellingen når første golfrunde er ferdig, og vises hver gang appen åpnes.
+          const RUNDEDAGER = Object.keys(RUNDER).map(Number),
+            iVietnam = (d, time) => Date.UTC(2028, 2, d, time - 7), // time er klokken i Vietnam
+            aktiv = () => !HOS_CLAUDE && Date.now() >= iVietnam(RUNDEDAGER[0], 17);
+          // Netto = brutto - tildelte slag. Stillingen er snittet av netto mot banens par, og alle runder noen har ført, teller.
+          // En runde er ført når dagen er kommet, og både brutto og tildelte slag er lagt inn. Fra dagen etter får de som mangler den,
+          // det høyeste resultatet noen i gruppen hadde, pluss ett slag. Da lønner det seg ikke å stå over
+          const stilling = (spillere) => {
+            const l = spillere.map(({ sti, navn, runder }) => ({ sti, navn, runder, mot: [], dager: [], over: 0 }));
+            for (const d of RUNDEDAGER.filter((d) => Date.now() >= iVietnam(d, 10))) {
+              for (const x of l) {
+                const brutto = slagtall('brutto', x.runder[d]?.brutto),
+                  slag = slagtall('slag', x.runder[d]?.slag);
+                if (brutto === null || slag === null) continue;
+                x.dager.push(d);
+                x.mot.push(brutto - slag - BANER[RUNDER[d][0]].par);
+              }
+              const forte = l.filter((x) => x.dager.at(-1) === d);
+              if (!forte.length || Date.now() < iVietnam(d + 1, 0)) continue;
+              const straff = Math.max(...forte.map((x) => x.mot.at(-1))) + 1;
+              for (const x of l)
+                if (!forte.includes(x)) {
+                  x.mot.push(straff);
+                  x.over++;
+                }
+            }
+            for (const x of l) x.snitt = x.mot.length ? x.mot.reduce((a, n) => a + n, 0) / x.mot.length : null;
+            l.sort((a, b) => (a.snitt ?? 1e9) - (b.snitt ?? 1e9) || b.dager.length - a.dager.length || a.navn.localeCompare(b.navn, 'nb'));
+            // Likt snitt gir samme plass
+            for (const x of l) x.plass = x.snitt === null ? '' : l.findIndex((y) => y.snitt === x.snitt) + 1;
+            return l;
+          };
+          const motPar = (n) => {
+            const t = Math.abs(n).toLocaleString('nb-NO', { maximumFractionDigits: 1 });
+            return t === '0' ? '0' : (n > 0 ? '+' : '−') + t;
+          };
+          const tegnStilling = (spillere, melding) => {
+            const l = spillere ? stilling(spillere) : [],
+              n = new Set(l.flatMap((x) => x.dager)).size,
+              meg = jeg?.sti;
+            $('#splash-h').textContent = 'Leaderboard';
+            $('#splash p').textContent =
+              melding || (n ? `Stillingen etter ${n} av ${RUNDEDAGER.length} runder` : 'Ingen har ført slag ennå');
+            $('#stilling').innerHTML = n
+              ? '<li class="hode"><span></span><span>Spiller</span><span>Runder</span><b>Snitt</b></li>' +
+                l
+                  .map(
+                    (x) =>
+                      `<li${x.sti === meg ? ' class="meg"' : ''}><span>${x.plass}</span><span>${esc(x.navn)}</span><span>${x.dager.length}${x.over ? '*' : ''}</span><b>${x.snitt === null ? '–' : motPar(x.snitt)}</b></li>`,
+                  )
+                  .join('') +
+                '<li class="om">Netto slag mot par, i snitt per runde. Lavest leder.' +
+                (l.some((x) => x.over) ? '<br>* Mangler runder. Får rundens høyeste + 1 slag.' : '') +
+                '</li>'
+              : '';
+          };
+          const visStilling = async () => {
+            s.classList.add('liste');
+            s.querySelector('button').textContent = jeg ? 'Gå til appen' : 'Gå til Golf';
+            if (!jeg) tegnStilling(null, 'Skriv inn mobilnummeret ditt under Golf for å se stillingen');
+            else {
+              const sist = les('eb28-tavle');
+              tegnStilling(sist, sist ? '' : 'Henter stillingen …');
+            }
+            vis();
+            if (!jeg) return;
+            try {
+              const spillere = await hentAlle();
+              tegnStilling(spillere);
+            } catch {
+              const sist = les('eb28-tavle');
+              tegnStilling(
+                sist,
+                sist ? 'Uten nett. Dette er stillingen sist den ble hentet' : 'Fikk ikke hentet stillingen. Sjekk nettet.',
+              );
+            }
+          };
+          const visSplash = () => {
+            if (aktiv()) {
+              $('#tavle').innerHTML = box('Leaderboard', '#leaderboard', 'Stillingen etter rundene som er spilt');
+              visStilling();
+            } else if (tab.id === 'forside' && !side && tegn()) vis();
+          };
+          s.addEventListener('click', (e) => {
+            if (e.target.textContent === 'Gå til Golf') location.hash = '#golf';
+            lukk();
+          });
+          s.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            lukk();
+          });
+          addEventListener('hashchange', lukk);
+          $('#tavle').addEventListener('click', (e) => {
+            e.preventDefault();
+            if (e.target.closest('a')) visStilling();
+          });
+          // Appen blir ofte liggende åpen på mobilen. Etter en halvtime borte regnes det som å åpne den på nytt
+          let borte = 0;
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) borte = Date.now();
+            else if (aktiv() && Date.now() - borte > 18e5) visSplash();
+            else if (s.open && !s.classList.contains('liste') && !tegn()) lukk();
+          });
+          visSplash();
+        }
+
+        // ---------- Golf: rull til neste eller forrige golfdag ----------
+        // Dra videre forbi bunnen eller toppen for å bytte golfdag. Bevegelsen må starte i kanten, så vanlig rulling aldri bytter dag.
+        {
+          const a = $('#app'),
+            pil = $('#bla'),
+            GRENSE = 70,
+            nabo = (r) => tab.id === 'golf' && naboDag(r),
+            kant = (r) => (r > 0 ? a.scrollTop + a.clientHeight >= a.scrollHeight - 3 : a.scrollTop <= 0),
+            bytt = (r) => {
+              const d = nabo(r);
+              if (!d) return;
+              valgt = d;
+              visFane();
+              a.scrollTop = 0; // viser bildet av banen
+            },
+            vis = (r, n) => {
+              const d = r && nabo(r);
+              pil.style.opacity = d ? Math.min(1, n / GRENSE) : 0;
+              if (!d) return;
+              pil.className = (r > 0 ? 'ned' : 'opp') + (n >= GRENSE ? ' klar' : '');
+              pil.textContent = (n >= GRENSE ? 'Slipp for ' : r > 0 ? 'Neste: ' : 'Forrige: ') + dato(d);
+            };
+          let t = null;
+          const slutt = () => {
+            t = null;
+            vis(0);
+          };
+          a.addEventListener(
+            'touchstart',
+            (e) => {
+              if (e.touches.length > 1 || tab.id !== 'golf') return slutt();
+              const p = e.touches[0];
+              t = { x: p.clientX, y: p.clientY, ned: kant(1), opp: kant(-1), r: 0, n: 0 };
+            },
+            { passive: true },
+          );
+          a.addEventListener(
+            'touchmove',
+            (e) => {
+              if (!t) return;
+              const p = e.touches[0],
+                dy = t.y - p.clientY,
+                r = Math.sign(dy);
+              if (Math.abs(p.clientX - t.x) > Math.abs(dy) || !(r > 0 ? t.ned : t.opp) || !kant(r)) {
+                t.r = t.n = 0;
+                vis(0);
+                return;
+              }
+              t.r = r;
+              t.n = Math.abs(dy);
+              vis(t.r, t.n);
+            },
+            { passive: true },
+          );
+          a.addEventListener('touchend', () => {
+            const g = t;
+            slutt();
+            if (g && g.n >= GRENSE) bytt(g.r);
+          });
+          a.addEventListener('touchcancel', slutt);
+          // Musehjul og styreflate: en ny rullebevegelse som starter i kanten
+          let sist = 0,
+            sum = 0,
+            fri = false;
+          a.addEventListener(
+            'wheel',
+            (e) => {
+              const r = Math.sign(e.deltaY);
+              if (!r || tab.id !== 'golf') return;
+              if (e.timeStamp - sist > 250) {
+                sum = 0;
+                fri = kant(r);
+              }
+              sist = e.timeStamp;
+              if (!fri || !kant(r)) return;
+              sum += e.deltaY;
+              if (Math.abs(sum) >= 100) {
+                fri = false;
+                bytt(r);
+              }
+            },
+            { passive: true },
+          );
+          $('#view').addEventListener('click', (e) => {
+            if (e.target.closest('.nesteg')) {
+              e.preventDefault();
+              bytt(1);
+            }
+          });
+        }
+
+        // ---------- Bildegalleri: toppbildene i Program i stort ----------
+        {
+          const g = $('#galleri');
+          const bla = (steg) => {
+            const rull = g.querySelector('.rull');
+            rull.scrollTo({ left: (midt(rull) + steg) * rull.clientWidth, behavior: 'smooth' });
+          };
+          const apne = () => {
+            g.innerHTML =
+              `<div class="rull" tabindex="0" aria-label="Sveip for å bla">` +
+              BILDER.map(
+                ([f, navn], i) =>
+                  `<figure><img src="${fil(f)}" alt="${navn}" loading="lazy"><figcaption>${navn}<small>${i + 1} av ${BILDER.length}</small></figcaption></figure>`,
+              ).join('') +
+              `</div><button class="lukk" type="button" aria-label="Lukk">${svg(IKON.lukk)}</button>` +
+              `<button class="forrige" type="button" aria-label="Forrige bilde">${svg(IKON.tilbake)}</button>` +
+              `<button class="neste" type="button" aria-label="Neste bilde">${svg(IKON.frem)}</button>`;
+            g.showModal();
+            const rull = g.querySelector('.rull'),
+              vis = () => {
+                const i = midt(rull);
+                g.querySelector('.forrige').hidden = i === 0;
+                g.querySelector('.neste').hidden = i === BILDER.length - 1;
+              };
+            rull.scrollLeft = bilde * rull.clientWidth;
+            rull.addEventListener('scroll', vis, { passive: true });
+            vis();
+            rull.focus();
+          };
+          $('#forstorr').addEventListener('click', apne);
+          $('#bilder').addEventListener('click', apne);
+          // Toppbildet følger med til bildet du sto på
+          const lukk = () => {
+            const i = midt(g.querySelector('.rull'));
+            g.close();
+            $('#bilder').scrollLeft = i * $('#bilder').clientWidth;
+          };
+          g.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            lukk();
+          });
+          g.addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (b?.className === 'lukk') lukk();
+            else if (b) bla(b.className === 'neste' ? 1 : -1);
+          });
+          g.addEventListener('keydown', (e) => {
+            const steg = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+            if (!steg) return;
+            e.preventDefault();
+            bla(steg);
+          });
+        }
+
+        // ---------- Valutakalkulator ----------
+        // Henter dagens kurs når appen åpnes og når knappen trykkes. nok og vnd er prisen på 1 USD.
+        // Kilden er npm-pakken @fawazahmed0/currency-api (én versjon per dag). fetch() til andre nettsteder er sperret her,
+        // så jsDelivr leverer JSON-filen som en modul. KURS brukes når det ikke går.
+        const KURS = { nok: 9.93, vnd: 26020, date: '2026-12-24' };
+        {
+          const F = ['vnd', 'nok', 'usd'],
+            inn = (p, f) => $(`#${p}-${f}`),
+            fmt = (n, d) => n.toLocaleString('nb-NO', { maximumFractionDigits: d });
+          // Norsk skrivemåte: mellomrom og punktum som tusenskille, komma som desimal. "12.50" leses som desimal.
+          const tall = (t) => {
+            t = t.replace(/[\s\u00a0\u202f]/g, '');
+            t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t;
+            return /^(\d+\.?\d*|\.\d+)$/.test(t) ? +t : NaN;
+          };
+          const LAGER = 'eb28-kurs',
+            gyldig = (k) => k?.nok > 3 && k.nok < 40 && k.vnd > 5000 && k.vnd < 200000;
+          let egen = null,
+            hentet = null,
+            sist = 'vnd',
+            tekst = '100';
+          {
+            const l = les(LAGER);
+            if (l?.nok > 0 && l?.vnd > 0) egen = { nok: +l.nok, vnd: +l.vnd };
+            const h = les(LAGER + '-hentet');
+            if (gyldig(h) && /^\d{4}-\d\d-\d\d$/.test(h.date) && h.date >= KURS.date) hentet = h;
+          }
+          const kurs = () => egen || hentet || KURS;
+          const datotekst = (d) => {
+            const [y, m, x] = d.split('-').map(Number);
+            return new Date(y, m - 1, x).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' });
+          };
+          // Legger de tre feltene øverst på skjermen, så alle er synlige over tastaturet. Luften nederst (skriv) gir plass til å rulle dit
+          const visFelt = () => {
+            const a = $('#app'),
+              v = $('#v-felt');
+            if (!matchMedia('(pointer:coarse)').matches) {
+              v.scrollIntoView({ block: 'nearest' });
+              return;
+            }
+            $('#home').classList.add('skriv');
+            const dy = v.getBoundingClientRect().top - a.getBoundingClientRect().top - 10;
+            if (Math.abs(dy) > 2) a.scrollTop += dy;
+          };
+          // Dongfeltet viser hele tusen, med tre faste nuller bak
+          const speil = () => {
+            $('.speil i').textContent = inn('v', 'vnd').value;
+          };
+          const regn = () => {
+            const k = kurs(),
+              per = { nok: k.nok, vnd: k.vnd / 1000, usd: 1 },
+              n = tall(tekst);
+            for (const f of F)
+              if (f !== sist) {
+                const x = (n / per[sist]) * per[f];
+                inn('v', f).value = isNaN(x) ? '' : fmt(x, f === 'vnd' ? 0 : 2);
+              }
+            speil();
+          };
+          const info = () => {
+            const k = kurs();
+            $('#v-info').textContent =
+              `1 USD = ${fmt(k.nok, 2)} NOK = ${fmt(k.vnd, 0)} VND. ` +
+              (egen ? 'Dette er kursen du skrev inn selv.' : `Kurs fra ${datotekst(k.date)}. Banken tar ofte et påslag.`);
+            $('#k-nullstill').hidden = !egen;
+          };
+          // Safari husker et mislykket import() for samme adresse, så hvert forsøk får sin egen
+          let forsok = 0;
+          const modul = (v) =>
+            Promise.race([
+              import(
+                `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${v}/v1/currencies/usd.json/+esm${forsok++ ? '?f=' + Date.now() : ''}`
+              ),
+              new Promise((_, nei) => setTimeout(nei, 8000, new Error('tidsavbrudd'))),
+            ]);
+          // Et trykk mens appen alt henter i bakgrunnen, skal også få svar
+          let pagar = false,
+            venter = false;
+          const svar = (t) => {
+            const e = $('#k-svar');
+            e.textContent = t;
+            e.hidden = false;
+          };
+          const hent = async (trykk) => {
+            venter ||= trykk;
+            if (venter) svar('Henter kurs …');
+            if (pagar) return;
+            pagar = true;
+            const b = $('#k-hent');
+            b.setAttribute('aria-busy', true);
+            let ny = null,
+              feil = '';
+            // Dagens versjon legges ut utpå morgenen (UTC), så prøv også de to foregående dagene
+            for (let i = 0; i < 3 && !ny; i++) {
+              const d = new Date(Date.now() - i * 864e5);
+              try {
+                const m = await modul(`${d.getUTCFullYear()}.${d.getUTCMonth() + 1}.${d.getUTCDate()}`),
+                  k = { nok: +m.usd.nok, vnd: +m.usd.vnd, date: String(m.date) };
+                if (gyldig(k) && /^\d{4}-\d\d-\d\d$/.test(k.date)) ny = k;
+                else feil = 'ugyldig svar';
+              } catch (e) {
+                feil = e.message;
+                if (feil === 'tidsavbrudd') break;
+              }
+            }
+            if (ny) {
+              hentet = ny;
+              lagre(LAGER + '-hentet', ny);
+              if (venter) {
+                egen = null;
+                lagre(LAGER, null);
+              }
+            }
+            if (venter)
+              svar(
+                ny
+                  ? `Oppdatert kl. ${new Date().toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })}. Siste kurs er fra ${datotekst(ny.date)}.`
+                  : `Fikk ikke hentet ny kurs: ${feil === 'tidsavbrudd' ? 'kilden svarte ikke i tide' : feil === 'ugyldig svar' ? 'kilden ga et ugyldig svar' : 'fikk ikke kontakt med kilden'}. Prøv igjen, eller skriv den inn selv under.`,
+              );
+            pagar = venter = false;
+            b.removeAttribute('aria-busy');
+            if (!egen) fyll();
+            info();
+            regn();
+          };
+          const fyll = () => {
+            const k = kurs();
+            inn('k', 'nok').value = fmt(k.nok, 4);
+            inn('k', 'vnd').value = fmt(k.vnd, 2);
+          };
+          const start = (d) => {
+            if (d?.v === 2 && F.includes(d.sist) && typeof d.tekst === 'string') {
+              sist = d.sist;
+              tekst = d.tekst;
+            }
+            inn('v', sist).value = tekst;
+            fyll();
+            info();
+            regn();
+          };
+          for (const f of F) {
+            const e = inn('v', f);
+            e.addEventListener('input', () => {
+              if (f === 'vnd') {
+                const siste = e.selectionStart === e.value.length,
+                  t = e.value.replace(/\D/g, '').slice(0, 9),
+                  ny = siste && t ? fmt(+t, 0) : t;
+                if (ny !== e.value && (siste || /[^\d\s]/.test(e.value))) e.value = ny;
+              }
+              sist = f;
+              tekst = e.value;
+              regn();
+            });
+            // Hele tallet merkes ved hvert trykk, så det neste som skrives erstatter det. Safari kan flytte markøren rett etter
+            // et trykk, derfor merkes det på nytt til slutt, men ikke hvis brukeren har begynt å skrive eller merket en del selv
+            let urort = false;
+            const merk = () => {
+              const { selectionStart: a, selectionEnd: b } = e;
+              if (urort && document.activeElement === e && (a === b || b - a === e.value.length)) e.setSelectionRange(0, e.value.length);
+            };
+            const trykk = () => {
+              urort = true;
+              merk();
+              setTimeout(merk);
+              setTimeout(merk, 350);
+            };
+            e.addEventListener('beforeinput', () => (urort = false));
+            e.addEventListener('keydown', () => (urort = false));
+            e.addEventListener('click', trykk);
+            e.addEventListener('focus', () => {
+              trykk();
+              visFelt();
+              setTimeout(() => document.activeElement === e && visFelt(), 350);
+            });
+            e.addEventListener('blur', () => {
+              const n = tall(e.value);
+              if (!isNaN(n)) {
+                e.value = fmt(n, f === 'vnd' ? 0 : 2);
+                if (sist === f) tekst = e.value;
+                speil();
+              }
+            });
+          }
+          for (const f of ['nok', 'vnd'])
+            inn('k', f).addEventListener('input', () => {
+              const nok = tall(inn('k', 'nok').value),
+                vnd = tall(inn('k', 'vnd').value);
+              if (!(nok > 0 && vnd > 0)) return;
+              egen = { nok, vnd };
+              $('#k-svar').hidden = true;
+              lagre(LAGER, egen);
+              info();
+              regn();
+            });
+          $('#k-nullstill').addEventListener('click', () => {
+            egen = null;
+            $('#k-svar').hidden = true;
+            lagre(LAGER, null);
+            fyll();
+            info();
+            regn();
+          });
+          // Dra i håndtaket med finger eller mus, eller bruk piltastene. Appen åpner alltid med dong, kroner, dollar: ny rekkefølge lagres ikke.
+          const felter = $('#v-felt'),
+            NAVN = { nok: 'norske kroner', vnd: 'vietnamesiske dong', usd: 'amerikanske dollar' },
+            rad = (f) => inn('v', f).closest('label');
+          const rekke = [...F];
+          const ordne = () => {
+            for (const f of rekke) felter.append(rad(f));
+          };
+          const flytt = (fra, til) => {
+            rekke.splice(til, 0, ...rekke.splice(fra, 1));
+            ordne();
+          };
+          for (const f of F) {
+            rad(f).insertAdjacentHTML(
+              'beforeend',
+              `<button class="grep" type="button" aria-label="Flytt ${NAVN[f]}. Dra, eller bruk pil opp og ned.">${svg(IKON.grep)}</button>`,
+            );
+            const el = rad(f),
+              g = el.querySelector('.grep');
+            let dra = null;
+            const slutt = (ok) => {
+              if (!dra) return;
+              const { fra, til } = dra;
+              dra = null;
+              felter.classList.add('slipp');
+              el.classList.remove('dras');
+              for (const x of felter.children) x.style.transform = '';
+              if (ok && til !== fra) flytt(fra, til);
+              void felter.offsetHeight;
+              felter.classList.remove('slipp');
+            };
+            g.addEventListener('pointerdown', (e) => {
+              if (e.button || felter.querySelector('.dras')) return;
+              e.preventDefault();
+              document.activeElement?.blur();
+              const i = rekke.indexOf(f);
+              dra = { id: e.pointerId, y: e.clientY, fra: i, til: i, steg: el.offsetHeight + 8 };
+              g.setPointerCapture(e.pointerId);
+              el.classList.add('dras');
+            });
+            g.addEventListener('pointermove', (e) => {
+              if (e.pointerId !== dra?.id) return;
+              const { fra, steg } = dra,
+                dy = Math.max(-fra * steg - 12, Math.min((2 - fra) * steg + 12, e.clientY - dra.y)),
+                til = (dra.til = Math.max(0, Math.min(2, fra + Math.round(dy / steg))));
+              el.style.transform = `translateY(${dy}px)`;
+              rekke.forEach((x, i) => {
+                if (x !== f)
+                  rad(x).style.transform =
+                    i > fra && i <= til ? `translateY(${-steg}px)` : i < fra && i >= til ? `translateY(${steg}px)` : '';
+              });
+            });
+            g.addEventListener('pointerup', (e) => e.pointerId === dra?.id && slutt(true));
+            g.addEventListener('pointercancel', () => slutt(false));
+            g.addEventListener('lostpointercapture', () => slutt(false));
+            g.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+            g.addEventListener('click', (e) => e.preventDefault());
+            g.addEventListener('keydown', (e) => {
+              const d = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+              if (!d) return;
+              e.preventDefault();
+              const i = rekke.indexOf(f);
+              if (rekke[i + d]) {
+                flytt(i, i + d);
+                g.focus({ preventScroll: true });
+              }
+            });
+          }
+          ordne();
+          $('#k-hent').addEventListener('click', () => hent(true));
+          start();
+          const hot = window.claude?.hot;
+          hot?.snapshot?.(() => ({ v: 2, sist, tekst }));
+          hot?.ready?.(start);
+          hent(false);
+        }
+
+        // ---------- Deltakerliste og gruppechat ----------
+        $('#deltakere').innerHTML = box('Deltakerliste', HOS_CLAUDE ? DELTAKERLISTE : '#deltakere', 'Navn, mobilnummer og hcp');
+        $('#chat').innerHTML = box('Exotic bogeys 28', 'https://fb.me/g/6K2XlodLt/0ocjda6o', 'Gruppechat på Facebook');
+      }
     </script>
   </body>
 </html>
