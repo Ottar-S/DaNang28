@@ -986,6 +986,14 @@
         font: inherit;
         font-size: 17px;
       }
+      .slagfelt .feil button {
+        padding: 10px 6px;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-decoration: underline;
+      }
       .slagfelt .feil {
         grid-column: 1/-1;
         margin: 0 !important;
@@ -2092,7 +2100,7 @@
               : 'Ikke lagret ennå. Appen prøver igjen når du har nett.'
             : 'Du fører bare dine egne slag.');
         const visStatus = () => {
-          if ($('#folkstatus')) $('#folkstatus').textContent = slagfeil || Object.keys(usendt).length ? slagstatus() : FOLKTEKST;
+          if ($('#folkstatus')) $('#folkstatus').textContent = slagfeil || Object.keys(usendt).length ? slagstatus() : folktekst();
           const p = $('#slag [role=status]');
           if (p) p.textContent = slagstatus();
         };
@@ -2101,16 +2109,38 @@
           if ($('#slag') && !$('#slag').contains(document.activeElement) && !$('#slag .feil')) $('#slag').innerHTML = slagkort(day);
           else visStatus();
         };
+        const fjernUsendt = (dag, f) => {
+          delete usendt[dag][f];
+          if (!Object.keys(usendt[dag]).length) delete usendt[dag];
+          lagre('eb28-slag', usendt);
+        };
+        // Er et tall rettet i databasen siden sist, for eksempel av Ottar, gjelder rettelsen og ikke det som lå og ventet her
+        const RETTET = 'Et tall var rettet i mellomtiden, så det du skrev, ble ikke lagret. Skriv det på nytt hvis det skal endres.';
+        const beholdRettet = (naa) => {
+          for (const [dag, r] of Object.entries(usendt))
+            for (const [f, v] of Object.entries(r)) {
+              const ny = naa.runder[dag]?.[f] ?? '';
+              if (ny === (jeg.runder[dag]?.[f] ?? '') || ny === v) continue;
+              fjernUsendt(dag, f);
+              slagfeil = RETTET;
+              for (const x of document.querySelectorAll(`#view [data-dag="${dag}"][data-f=${f}]:not([data-sti])`)) x.value = ny;
+            }
+          settJeg(naa);
+        };
         // Sender alt som venter, samlet. Det som skrives imens, blir med i neste runde
         const sendSlag = async () => {
           if (sender || !jeg || !Object.keys(usendt).length) return;
-          const { sti } = jeg,
-            pakke = structuredClone(usendt),
-            felter = Object.entries(pakke).flatMap(([dag, r]) => Object.keys(r).map((f) => [dag, f]));
+          const { sti } = jeg;
           sender = true;
           visStatus();
           let igjen = false;
           try {
+            const naa = await hent(sti);
+            if (!naa) throw { status: 404 };
+            if (jeg?.sti === sti) beholdRettet(spiller(sti, naa));
+            const pakke = structuredClone(usendt),
+              felter = Object.entries(pakke).flatMap(([dag, r]) => Object.keys(r).map((f) => [dag, f]));
+            if (jeg?.sti !== sti || !felter.length) throw 0;
             const s = await fetch(
               `${BASE}${sti}?currentDocument.exists=true&` +
                 felter.map(([dag, f]) => 'updateMask.fieldPaths=' + encodeURIComponent(`runder.\`${dag}\`.${f}`)).join('&'),
@@ -2136,13 +2166,8 @@
             const svar = spiller(sti, await s.json());
             if (jeg?.sti === sti) {
               settJeg(svar);
-              for (const [dag, f] of felter)
-                if (usendt[dag]?.[f] === pakke[dag][f]) {
-                  delete usendt[dag][f];
-                  if (!Object.keys(usendt[dag]).length) delete usendt[dag];
-                }
-              lagre('eb28-slag', usendt);
-              slagfeil = '';
+              for (const [dag, f] of felter) if (usendt[dag]?.[f] === pakke[dag][f]) fjernUsendt(dag, f);
+              if (slagfeil !== RETTET) slagfeil = '';
               igjen = true;
             }
           } catch (e) {
@@ -2153,7 +2178,7 @@
           else tegnSlag();
         };
         $('#view').addEventListener('change', (e) => {
-          const { f, dag } = e.target.dataset;
+          const { f, dag, sti } = e.target.dataset;
           if (!f || !dag) return;
           const v = e.target.value.trim(),
             galt = v && GRENSER[f] && slagtall(f, v) === null,
@@ -2165,8 +2190,10 @@
               'beforeend',
               `<p class="feil" data-f="${f}" role="alert">${GRENSER[f][2]} Tallet er ikke lagret.</p>`,
             );
+          if (sti) return lagreFor(e.target, v);
           (usendt[dag] ??= {})[f] = v;
           lagre('eb28-slag', usendt);
+          if (slagfeil === RETTET) slagfeil = '';
           sendSlag();
         });
         $('#view').addEventListener('keydown', (e) => e.key === 'Enter' && e.target.dataset.dag && e.target.blur());
@@ -2240,11 +2267,12 @@
         // Deltakerlisten: hentes fra databasen etter at mobilnummeret er sjekket, så ingen navn eller numre står i appen
         // Under hvert navn ligger golfrundene, en utfolding per bane. Alle ser alles tall, men bare ens egne er felter man kan skrive i
         const rundetall = (x, d) => {
-          const meg = x.sti === jeg.sti;
+          const meg = x.sti === jeg.sti,
+            kan = meg || nokkel();
           return SLAGFELT.map(([f, navn, tast]) => {
             const v = (meg ? (usendt[d]?.[f] ?? jeg.runder[d]?.[f]) : x.runder[d]?.[f]) ?? '';
-            return meg
-              ? `<label>${navn}<input data-f="${f}" data-dag="${d}" inputmode="${tast}" maxlength="5" autocomplete="off" value="${esc(v)}"></label>`
+            return kan
+              ? `<label>${navn}<input${meg ? '' : ` data-sti="${esc(x.sti)}"`} data-f="${f}" data-dag="${d}" inputmode="${tast}" maxlength="5" autocomplete="off" value="${esc(v)}"></label>`
               : `<div>${navn}<b>${esc(v) || '–'}</b></div>`;
           }).join('');
         };
@@ -2317,6 +2345,37 @@
             if (mobil) writes.push({ update: { name: `${ROT}spillere/${mobil}`, fields: { slag: tekst(sti) } } });
           }
           await lagreMedNokkel(nokkel(), writes);
+        };
+        // Slag ført for en annen spiller lagres med en gang, og legges ikke på vent. Går det galt, sier feltet fra
+        const lagreFor = async (inn, v) => {
+          const { sti, dag, f } = inn.dataset,
+            boks = inn.closest('.slagfelt'),
+            navn = les('eb28-tavle')?.find((x) => x.sti === sti)?.navn || 'spilleren',
+            status = (t) => $('#folkstatus') && ($('#folkstatus').textContent = t);
+          status('Lagrer …');
+          try {
+            await lagreMedNokkel(nokkel(), [
+              {
+                update: {
+                  name: ROT + sti,
+                  fields: { runder: { mapValue: { fields: { [dag]: { mapValue: { fields: { [f]: tekst(v) } } } } } } },
+                },
+                updateMask: { fieldPaths: [`runder.\`${dag}\`.${f}`] },
+                currentDocument: { exists: true },
+              },
+            ]);
+            status(`Lagret for ${navn}.`);
+            hentAlle().then(tegnFolk, () => {});
+          } catch (e) {
+            status('Ikke lagret.');
+            if (inn.value.trim() !== v) return;
+            inn.setAttribute('aria-invalid', true);
+            boks.querySelector(`.feil[data-f=${f}]`)?.remove();
+            boks.insertAdjacentHTML(
+              'beforeend',
+              `<p class="feil" data-f="${f}" role="alert">${e.status === 403 ? 'Koden virker ikke lenger. Tallet er ikke lagret.' : e.status ? 'Tallet ble ikke lagret. Last listen på nytt.' : 'Tallet er ikke lagret. Sjekk nettet.'} <button type="button" data-igjen>Prøv igjen</button></p>`,
+            );
+          }
         };
         const rediger = $('#rediger');
         let redigerer = null; // den som endres, null for en ny
@@ -2411,7 +2470,14 @@
         });
         addEventListener('hashchange', () => rediger.close());
         $('#view').addEventListener('click', (e) => {
-          const { endre } = e.target.dataset;
+          const { endre, igjen } = e.target.dataset;
+          if (igjen !== undefined) {
+            const { f } = e.target.parentElement.dataset;
+            e.target
+              .closest('.slagfelt')
+              .querySelector(`input[data-f=${f}]`)
+              .dispatchEvent(new Event('change', { bubbles: true }));
+          }
           if (endre !== undefined) visSkjema((endre && les('eb28-tavle')?.find((x) => x.sti === endre)) || null);
         });
         const deltakerliste = (alle) =>
@@ -2427,7 +2493,9 @@
           folk.innerHTML = deltakerliste(alle);
           for (const x of folk.querySelectorAll('details')) x.open = apne.has(x.dataset.k);
         };
-        const FOLKTEKST = 'Trykk på navnet for å se slagene, og på telefonen for å ringe. Du kan bare endre dine egne slag.';
+        const folktekst = () =>
+          'Trykk på navnet for å se slagene, og på telefonen for å ringe. ' +
+          (nokkel() ? 'Du kan endre slagene til alle.' : 'Du kan bare endre dine egne slag.');
         const deltakerside = () => {
           const topp = tilbake('#forside', 'Forside') + '<h2>Deltakerliste</h2>';
           if (!jeg) return topp;
@@ -2439,7 +2507,8 @@
                 : 'Fikk ikke hentet listen. Sjekk nettet.';
           });
           return (
-            topp + `<p id="folkstatus" role="status">${FOLKTEKST}</p>${folkknapp()}<div id="folk">${sist ? deltakerliste(sist) : ''}</div>`
+            topp +
+            `<p id="folkstatus" role="status">${folktekst()}</p>${folkknapp()}<div id="folk">${sist ? deltakerliste(sist) : ''}</div>`
           );
         };
         const diverseside = () =>
