@@ -1589,10 +1589,11 @@
       }
       /* ---------- Forside og Opplevelser ---------- */
       :is(#neste, #tavle):not(:empty),
+      #regler,
       #deltakere {
         margin-bottom: 8px;
       }
-      :is(#neste, #tavle, #deltakere, #folk, #tips) .box {
+      :is(#neste, #tavle, #regler, #deltakere, #folk, #tips) .box {
         margin: 0;
         padding: 16px 14px;
       }
@@ -1656,7 +1657,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798300793';
+        const VERSJON = '1798300899';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1760,6 +1761,7 @@
       <main id="home" role="tabpanel" aria-labelledby="t-forside" hidden>
         <div id="neste"></div>
         <div id="tavle"></div>
+        <div id="regler"></div>
         <div id="deltakere"></div>
       </main>
     </div>
@@ -2524,7 +2526,7 @@
           ],
         ];
         const regelside = () =>
-          tilbake('#diverse', 'Diverse') +
+          tilbake('#forside', 'Forside') +
           '<h2>Regler og sånn</h2><p>Dette gjelder for golfen på turen.</p>' +
           REGLER.map(([t, l]) => `<h2 class="omr">${t}</h2>${l.map((x) => `<p class="regel">${x}</p>`).join('')}`).join('');
         // Deltakerlisten: hentes fra databasen etter at mobilnummeret er sjekket, så ingen navn eller numre står i appen
@@ -2756,9 +2758,8 @@
           );
         };
         const diverseside = () =>
-          '<h2>Diverse</h2><p>Gruppechat, regler, og tips til mat og opplevelser</p>' +
+          '<h2>Diverse</h2><p>Gruppechat og tips til mat og opplevelser</p>' +
           box('Gruppechat', 'https://fb.me/g/6K2XlodLt/0ocjda6o', 'Exotic bogeys 28 på Facebook') +
-          box('Regler og sånn', '#regler', 'Føring av slag og leaderboard') +
           box('Restaurantforslag', '#restauranter', 'Åtte steder med booking og kart') +
           box('Opplevelser', '#opplevelser', 'Ti steder det er verdt å besøke i og rundt Đà Nẵng');
         const SIDER = { deltakere: deltakerside, regler: regelside, restauranter: matside, opplevelser: oppside };
@@ -2900,7 +2901,7 @@
           side = SIDER[navn] ? navn : '';
           if (side === 'opplevelser' && !forrige) fraDag = tab.id === 'program' ? day : 0;
           if (side !== forrige) $('#app').scrollTop = 0;
-          tab = side ? fane(side === 'deltakere' ? 'forside' : 'diverse') : fane(navn) || tab;
+          tab = side ? fane(['deltakere', 'regler'].includes(side) ? 'forside' : 'diverse') : fane(navn) || tab;
           if (DAGER.includes(+dag)) valgt = +dag;
           tegnSide();
           if (dag) skrivAdresse();
@@ -3953,7 +3954,8 @@
           hent(false);
         }
 
-        // ---------- Deltakerliste ----------
+        // ---------- Regler og deltakerliste på forsiden ----------
+        $('#regler').innerHTML = box('Regler og sånn', '#regler', 'Føring av slag og leaderboard');
         $('#deltakere').innerHTML = box('Deltakerliste', HOS_CLAUDE ? DELTAKERLISTE : '#deltakere', 'Navn, mobilnummer og hcp');
       }
     </script>
