@@ -235,6 +235,14 @@
         justify-content: flex-end;
         align-items: center;
       }
+      #splash.liste > * {
+        animation: inn 0.35s;
+      }
+      @keyframes inn {
+        from {
+          opacity: 0;
+        }
+      }
       #splash.ut {
         opacity: 0;
       }
@@ -456,8 +464,10 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        #splash {
+        #splash,
+        #splash.liste > * {
           transition: none;
+          animation: none;
         }
       }
       /* ---------- Bildegalleri ---------- */
@@ -1253,7 +1263,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798275494';
+        const VERSJON = '1798275693';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1263,6 +1273,8 @@
             if (!ny || ny === VERSJON || document.activeElement?.matches('input') || Date.now() - sessionStorage.oppdatert < 6e4) return;
             sessionStorage.oppdatert = Date.now();
             await fetch(location.pathname, { cache: 'reload' });
+            const s = document.querySelector('#splash');
+            if (s) sessionStorage.splash = !s.open ? 'lukket' : s.className.includes('liste') ? 'liste' : '';
             location.reload();
           } catch {} // uten nett brukes utgaven som er her
         };
@@ -2026,7 +2038,7 @@
               'Netto er brutto slag minus tildelte slag. Resultatet for en runde er netto mot banens par.',
               'Alle rundene teller. Snittet av resultatene avgjør, og lavest snitt leder.',
               'Eksempel med par 72: Brutto 88 og 15 tildelte slag gir netto 73, altså +1. Blir neste runde +5, er snittet +3.',
-              'Leaderboarden ligger på forsiden. Fra første golfrunde er ferdig 4. mars, vises den også når appen åpnes.',
+              'Leaderboarden vises når appen åpnes, og ligger på forsiden.',
             ],
           ],
           [
@@ -2280,7 +2292,7 @@
         lesAdresse();
 
         // ---------- Splash: nedtelling til avreise ----------
-        // Vises når appen åpnes på forsiden, fram til avreisedagen. Teller hele kalenderdager, så tallene skifter ved midnatt
+        // Vises når appen åpnes på forsiden, fram til avreisedagen. Trykk går videre til leaderboarden. Teller hele kalenderdager, så tallene skifter ved midnatt
         {
           const s = $('#splash'),
             AVREISE = iMars(FORSTE);
@@ -2325,7 +2337,7 @@
               s.focus();
             };
 
-          // Leaderboard: tar over for nedtellingen når første golfrunde er ferdig, og vises hver gang appen åpnes.
+          // Leaderboard: vises etter nedtellingen, og alene fra avreisedagen. Når første golfrunde er ferdig, vises den på alle faner
           const RUNDEDAGER = Object.keys(RUNDER).map(Number),
             iVietnam = (d, time) => Date.UTC(2028, 2, d, time - 7), // time er klokken i Vietnam
             aktiv = () => !HOS_CLAUDE && Date.now() >= iVietnam(RUNDEDAGER[0], 17);
@@ -2433,7 +2445,6 @@
             const l = spillere ? stilling(spillere) : [],
               n = new Set(l.flatMap((x) => x.dager)).size,
               meg = jeg?.sti;
-            $('#splash-h').textContent = 'Leaderboard';
             $('#om').textContent =
               melding ||
               (n
@@ -2465,6 +2476,7 @@
           };
           const visStilling = async () => {
             s.classList.add('liste');
+            $('#splash-h').textContent = 'Leaderboard';
             nyttMotto();
             s.querySelector('button').textContent = 'Til forsiden';
             if (!jeg) {
@@ -2488,17 +2500,27 @@
             }
           };
           const visSplash = () => {
-            if (aktiv()) {
-              visStilling();
-            } else if (tab.id === 'forside' && !side && tegn()) vis();
+            if (s.open || (!aktiv() && (tab.id !== 'forside' || side))) return;
+            if (!tegn()) return HOS_CLAUDE || visStilling();
+            s.classList.remove('liste');
+            $('#splash-h').textContent = 'Exotic Bogeys 28';
+            s.querySelector('button').textContent = HOS_CLAUDE ? 'Gå til appen' : 'Til leaderboard';
+            vis();
+          };
+          let byttet = 0;
+          const videre = () => {
+            if (HOS_CLAUDE || s.classList.contains('liste')) return lukk();
+            byttet = Date.now();
+            visStilling();
           };
           s.addEventListener('click', (e) => {
+            if (Date.now() - byttet < 400) return; // dobbelttrykk på nedtellingen skal ikke hoppe over leaderboarden
             if (e.target.textContent === 'Til forsiden') $('#t-forside').click();
-            lukk();
+            videre();
           });
           s.addEventListener('cancel', (e) => {
             e.preventDefault();
-            lukk();
+            videre();
           });
           addEventListener('hashchange', lukk);
           $('#tavle').addEventListener('click', (e) => {
@@ -2506,14 +2528,18 @@
             if (e.target.closest('a')) visStilling();
           });
           // Appen blir ofte liggende åpen på mobilen. Etter en halvtime borte regnes det som å åpne den på nytt
-          let borte = 0;
+          let borte = Date.now();
           document.addEventListener('visibilitychange', () => {
             if (document.hidden) borte = Date.now();
-            else if (aktiv() && Date.now() - borte > 18e5) visSplash();
-            else if (s.open && !s.classList.contains('liste') && !tegn()) lukk();
+            else if (Date.now() - borte > 18e5) visSplash();
+            if (!document.hidden && s.open && !s.classList.contains('liste') && !tegn()) videre();
           });
           if (!HOS_CLAUDE) $('#tavle').innerHTML = box('Leaderboard', '#leaderboard', 'Stillingen etter rundene som er spilt');
-          visSplash();
+          // Lastet appen inn en ny utgave av seg selv, fortsetter den der den var: uten splash, eller rett på leaderboarden
+          const forrige = sessionStorage.splash;
+          sessionStorage.removeItem('splash');
+          if (forrige === 'liste') visStilling();
+          else if (forrige !== 'lukket') visSplash();
         }
 
         // ---------- Golf: rull til neste eller forrige golfdag ----------
