@@ -235,14 +235,6 @@
         justify-content: flex-end;
         align-items: center;
       }
-      #splash.liste > * {
-        animation: inn 0.35s;
-      }
-      @keyframes inn {
-        from {
-          opacity: 0;
-        }
-      }
       #splash.ut {
         opacity: 0;
       }
@@ -292,10 +284,21 @@
       #splash.liste :is(dl, h2 + p) {
         display: none;
       }
-      #splash:is(.liste, .nr) {
-        background:
-          linear-gradient(#0a113899, #0a1138f2 30%, var(--sea)),
-          url(img/forside.jpg) 38% 50% / cover var(--sea);
+      /* Mørkt slør over bildet bak leaderboarden og mobilnummeret, tones inn mens innholdet glir */
+      #splash {
+        isolation: isolate;
+      }
+      #splash::after {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: linear-gradient(#0a113899, #0a1138f2 30%, var(--sea));
+        opacity: 0;
+        transition: opacity 0.5s;
+        content: '';
+      }
+      #splash:is(.liste, .nr)::after {
+        opacity: 1;
       }
       #splash.liste[open] {
         justify-content: flex-start;
@@ -471,7 +474,6 @@
         justify-items: center;
         width: 100%;
         max-width: 340px;
-        animation: inn 0.35s;
       }
       #splash #innsjekk p:first-child {
         font-size: min(17px, 4.6vw);
@@ -531,9 +533,8 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #splash,
-        #splash.liste > * {
+        #splash::after {
           transition: none;
-          animation: none;
         }
       }
       /* ---------- Bildegalleri ---------- */
@@ -2490,7 +2491,7 @@
             tippet;
           const nyttMotto = () => {
             // Ottar står øverst til noen har ført slag. Den som er inne, havner tilfeldig på 2. eller 3. plass
-            const meg = jeg.navn.split(' ')[0];
+            const meg = jeg ? jeg.navn.split(' ')[0] : 'Deg';
             tippet = meg === 'Ottar' ? [meg, '', ''] : Math.random() < 0.5 ? ['Ottar', meg, ''] : ['Ottar', '', meg];
             let igjen = [les('eb28-motto')].flat().filter((t) => MOTTO.includes(t));
             if (!igjen.length) igjen = MOTTO.filter((t) => t !== motto);
@@ -2553,7 +2554,7 @@
             knapp.disabled = !!(await registrer($('#innsjekk input'), (t) => ($('#innsjekk [role=status]').textContent = t)));
             if (!jeg) return;
             tegnSlag();
-            if (s.classList.contains('nr')) visStilling();
+            if (s.classList.contains('nr')) gli(visStilling);
           });
           const visStilling = async () => {
             s.classList.remove('nr');
@@ -2561,8 +2562,13 @@
             $('#splash-h').textContent = 'Leaderboard';
             nyttMotto();
             const b = s.querySelector('button');
-            b.textContent = STENGT ? 'Til nedtellingen' : 'Til forsiden';
-            b.hidden = STENGT && !nedtelling();
+            b.textContent = !STENGT ? 'Til forsiden' : jeg ? 'Til nedtellingen' : 'Neste';
+            b.hidden = STENGT && jeg && !nedtelling();
+            if (!jeg) {
+              tegnStilling(null);
+              if (aktiv()) $('#om').textContent = 'Skriv inn mobilnummeret ditt for å se stillingen';
+              return vis();
+            }
             const sist = les('eb28-tavle');
             tegnStilling(sist, sist ? '' : 'Henter stillingen …');
             vis();
@@ -2578,29 +2584,52 @@
             }
           };
           // Mobilnummeret er påkrevd første gang, både når appen er åpen og stengt. Hos Claude kan det ikke sjekkes
-          const krever = () => !jeg && !HOS_CLAUDE,
-            visTavle = () => (jeg ? visStilling() : visNummer());
+          const krever = () => !jeg && !HOS_CLAUDE;
           const visSplash = () => {
             if (!STENGT && (s.open || (!krever() && !aktiv() && (tab.id !== 'forside' || side)))) return;
-            if (!tegn()) return HOS_CLAUDE || visTavle();
+            if (!tegn()) return HOS_CLAUDE || visStilling();
             s.classList.remove('liste', 'nr');
             $('#splash-h').textContent = 'Exotic Bogeys 28';
             s.querySelector('button').textContent = HOS_CLAUDE ? 'Gå til appen' : STENGT ? 'Til leaderboard' : 'Til forsiden';
             vis();
           };
-          let byttet = 0;
+          // Det som vises, glir opp og ut, og det neste kommer inn nedenfra. Trykk imens teller ikke
+          let glir = false;
+          const gli = async (neste) => {
+            const flytt = (fra, til, ms, easing) =>
+              Promise.all(
+                [...s.children]
+                  .filter((x) => x.getClientRects().length)
+                  .map(async (x) => {
+                    const a = x.animate({ translate: [`0 ${fra}px`, `0 ${til}px`] }, { duration: ms, easing, fill: 'forwards' });
+                    await a.finished;
+                    return a;
+                  }),
+              );
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return neste();
+            glir = true;
+            s.style.overflow = 'hidden';
+            const ut = await flytt(0, -innerHeight, 320, 'ease-in');
+            for (const a of ut) a.cancel();
+            if (s.open) {
+              neste();
+              for (const a of await flytt(innerHeight, 0, 450, 'cubic-bezier(0.2, 0.8, 0.3, 1)')) a.cancel();
+            }
+            s.style.overflow = '';
+            glir = false;
+          };
           const videre = () => {
-            byttet = Date.now();
-            if (s.classList.contains('liste')) return STENGT ? visSplash() : lukk();
+            if (glir) return;
             if (HOS_CLAUDE) return lukk();
-            visTavle();
+            if (!s.classList.contains('liste')) return gli(jeg ? visStilling : visNummer);
+            if (!jeg) return gli(visNummer);
+            return STENGT ? gli(visSplash) : lukk();
           };
           s.addEventListener('click', (e) => {
-            if (Date.now() - byttet < 400) return; // dobbelttrykk på nedtellingen skal ikke hoppe over leaderboarden
-            if (s.classList.contains('nr')) return;
+            if (glir || s.classList.contains('nr')) return;
             if (s.classList.contains('liste')) {
               if (STENGT && !e.target.closest('button')) return;
-              if (!STENGT && e.target.closest('button')) $('#t-forside').click();
+              if (!STENGT && jeg && e.target.closest('button')) $('#t-forside').click();
             }
             videre();
           });
@@ -2613,7 +2642,7 @@
           addEventListener('hashchange', () => STENGT || krever() || lukk());
           $('#tavle').addEventListener('click', (e) => {
             e.preventDefault();
-            if (e.target.closest('a')) visTavle();
+            if (e.target.closest('a')) visStilling();
           });
           // Appen blir ofte liggende åpen på mobilen. Etter en halvtime borte regnes det som å åpne den på nytt
           let borte = Date.now();
@@ -2630,7 +2659,7 @@
             document.documentElement.classList.add('stengt');
             $('#stengt').hidden = false;
           }
-          if (forrige === 'liste') visTavle();
+          if (forrige === 'liste') visStilling();
           else if (STENGT || krever() || forrige !== 'lukket') visSplash();
         }
 
