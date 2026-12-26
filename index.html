@@ -2159,7 +2159,7 @@
         // Middagsforslag fra restaurantlisten: dato og navn
         for (const [d, navn] of [[4, 'Bếp Cuốn']]) {
           const m = MAT.flatMap(([, l]) => l).find((x) => x.navn === navn);
-          PLAN[d].middag = `${navn}\nForslag, ikke bestilt\n${m.adr}\nÅpent ${m.tid}`;
+          PLAN[d].middag = `${navn}\n${m.merke}\n\n${m.tekst}\n\nForslag, ikke bestilt\n${m.adr}\nÅpent ${m.tid}`;
           PLAN[d].lenke.middag = [
             ['Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf],
             ['Vis rute i kart', rute(navn + ', ' + m.adr)],
