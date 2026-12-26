@@ -507,6 +507,10 @@
       html.stengt nav {
         display: none;
       }
+      #splash button:disabled {
+        background: #ffffff33;
+        color: #ffffff99;
+      }
       #splash button:focus-visible {
         outline: 3px solid #fff;
         outline-offset: 3px;
@@ -1933,7 +1937,7 @@
           const n = t.replace(/[^\d+]/g, '').replace(/^(\+|00)/, '');
           return /^\d{8}$/.test(n) ? '47' + n : /^\d{9,15}$/.test(n) ? n : '';
         };
-        // Registrering: mobilnummeret slås opp i databasen. meld viser hvordan det går, og er tom når det er i orden
+        // Registrering: mobilnummeret slås opp i databasen. meld viser hvordan det går, og er tom når det er i orden. Svarer true når nummeret er ukjent
         const registrer = async (felt, meld) => {
           const nr = nummer(felt.value);
           meld(nr ? 'Sjekker …' : 'Skriv inn et mobilnummer med åtte siffer.');
@@ -1946,6 +1950,7 @@
               felt.blur();
             }
             meld(funnet ? '' : 'Beklager ingen adgang.\nNummeret er ikke på listen.');
+            return !funnet;
           } catch {
             meld('Fikk ikke sjekket nummeret. Sjekk nettet, og prøv igjen.');
           }
@@ -2528,12 +2533,20 @@
             s.classList.add('nr');
             $('#splash-h').textContent = 'Hvem er du?';
             $('#innsjekk').reset();
+            $('#innsjekk button').disabled = false;
             $('#innsjekk [role=status]').textContent = '';
             vis();
           };
+          $('#innsjekk').addEventListener('input', () => {
+            $('#innsjekk button').disabled = false;
+            $('#innsjekk [role=status]').textContent = '';
+          });
           $('#innsjekk').addEventListener('submit', async (e) => {
             e.preventDefault();
-            await registrer($('#innsjekk input'), (t) => ($('#innsjekk [role=status]').textContent = t));
+            // Knappen er inaktiv mens nummeret sjekkes, og til det endres hvis det ikke står på listen
+            const knapp = $('#innsjekk button');
+            knapp.disabled = true;
+            knapp.disabled = !!(await registrer($('#innsjekk input'), (t) => ($('#innsjekk [role=status]').textContent = t)));
             if (!jeg) return;
             tegnSlag();
             if (s.classList.contains('nr')) visStilling();
