@@ -2388,8 +2388,14 @@
                 : aktiv()
                   ? 'Ingen har ført slag ennå'
                   : 'Ingen runder er spilt ennå. Stillingen kommer her etter første runde 4. mars.');
-            const venter = !n && (!aktiv() || (spillere && !melding)),
-              resten = tegnPall(l, venter && tippet);
+            const venter = !n && (!aktiv() || (spillere && !melding));
+            // Trinnet som er igjen, får et tilfeldig fornavn fra gruppen så snart listen er hentet
+            if (venter)
+              for (const i of [1, 2]) {
+                const flere = l.map((x) => x.navn.split(' ')[0]).filter((f) => !tippet.includes(f));
+                tippet[i] ||= flere[Math.floor(Math.random() * flere.length)] ?? '';
+              }
+            const resten = tegnPall(l, venter && tippet);
             $('#motto').textContent = venter ? motto : '';
             $('#stilling').innerHTML = n
               ? (resten.length ? '<li class="hode"><span></span><span>Spiller</span><span>Runder</span><b>Snitt</b></li>' : '') +
