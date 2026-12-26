@@ -1355,7 +1355,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798285199';
+        const VERSJON = '1798285367';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2566,7 +2566,7 @@
               : '';
           };
           const visNummer = () => {
-            lukkSnart(4500);
+            lukkSnart(6500);
             s.classList.add('nr');
             $('#innsjekk').reset();
             $('#innsjekk input').dataset.sist = '';
@@ -2582,7 +2582,7 @@
           };
           for (const h of ['resize', 'scroll']) visualViewport.addEventListener(h, tastatur);
           // Nummeret sjekkes av seg selv når alle åtte sifrene er skrevet. Endres det imens, teller bare det siste
-          // Modulen glir ned igjen etter fire sekunder når feltet står tomt eller nummeret ikke er på listen
+          // Modulen glir ned igjen etter seks sekunder når feltet står tomt eller nummeret ikke er på listen
           let lukkes = 0;
           const lukkSnart = (ms) => {
             clearTimeout(lukkes);
@@ -2594,7 +2594,7 @@
               svar = $('#innsjekk [role=status]'),
               nr = felt.value;
             svar.textContent = '';
-            if (!nr) return lukkSnart(4000);
+            if (!nr) return lukkSnart(6000);
             if (nr.length < 8) return;
             await registrer(nr, (t, igjen) => {
               if (felt.value !== nr) return;
@@ -2602,7 +2602,7 @@
               if (igjen) svar.insertAdjacentHTML('beforeend', '<button type="button" class="igjen">Prøv igjen</button>');
             });
             if (felt.value !== nr) return;
-            if (!jeg) return svar.querySelector('.igjen') || lukkSnart(4000);
+            if (!jeg) return svar.querySelector('.igjen') || lukkSnart(6000);
             felt.blur();
             tegnSlag();
             (s.classList.contains('liste') ? skyv : gli)(visStilling);
