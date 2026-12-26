@@ -464,7 +464,7 @@
       }
       /* Mobilnummer: første gang. Kommer nedenfra i stedet for knappen, og skyver nedtellingen eller leaderboarden oppover.
          Alt står fra bunnen, så feltet og knappen er synlige over tastaturet også når det ikke er plass til resten */
-      #splash:not(.nr) #innsjekk,
+      #splash:not(.nr, .nrut) #innsjekk,
       #splash.nr > :is(button, #motto),
       #splash.nr #om,
       #splash.tast #stengt {
@@ -472,6 +472,13 @@
       }
       #splash.nr[open] {
         justify-content: flex-end;
+      }
+      #splash.nr {
+        touch-action: none; /* modulen kan dras ned */
+      }
+      #splash.nrut #innsjekk {
+        position: absolute;
+        width: calc(100% - 2 * var(--g));
       }
       #splash.nr.liste::before {
         display: none;
@@ -493,9 +500,25 @@
       #splash:not(.liste) #innsjekk {
         margin-top: 0;
       }
-      #splash #innsjekk p:first-child {
+      #splash #innsjekk p:first-of-type {
+        margin-top: 0;
         margin-bottom: 16px;
         font-size: min(17px, 4.6vw);
+      }
+      /* Håndtak: dra ned, eller trykk, for å lukke */
+      #splash #innsjekk .ned {
+        width: 88px;
+        min-height: 32px;
+        padding: 0;
+        background: linear-gradient(#ffffffb3 0 0) center / 44px 5px no-repeat;
+      }
+      #splash #innsjekk .igjen {
+        display: block;
+        min-height: 0;
+        margin: 2px auto 0;
+        padding: 0 8px;
+        background: none;
+        color: var(--hot);
       }
       #innsjekk input {
         box-sizing: border-box;
@@ -517,8 +540,8 @@
         border-color: var(--hot);
       }
       #splash #innsjekk [role='status'] {
-        min-height: 45px;
-        margin: 8px 0 10px;
+        min-height: 50px;
+        margin: 10px 0 0;
         font-size: 16px;
         line-height: 1.4;
         white-space: pre-line;
@@ -530,10 +553,6 @@
       html.stengt #app > :not(#splash),
       html.stengt nav {
         display: none;
-      }
-      #splash button:disabled {
-        background: #3b4269;
-        color: #c3c8dc;
       }
       #splash button:focus-visible {
         outline: 3px solid #fff;
@@ -1336,7 +1355,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798283114';
+        const VERSJON = '1798283988';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1381,10 +1400,10 @@
         <button type="button">Gå til appen</button>
         <p id="stengt" hidden>Appen er stengt for øyeblikket.</p>
         <form id="innsjekk" novalidate>
+          <button type="button" class="ned" aria-label="Lukk"></button>
           <p>Skriv inn mobilnummeret ditt, 8 siffer,<br />så kjenner appen deg igjen.</p>
           <input type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="Mobilnummer" />
           <p role="status"></p>
-          <button>Neste</button>
         </form>
       </dialog>
       <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
@@ -1961,20 +1980,16 @@
             .replace(/\D/g, '')
             .replace(/^(00)?47(?=[49]\d{6,7}$)/, '')
             .slice(0, 8);
-        // Registrering: mobilnummeret slås opp i databasen. meld viser hvordan det går, og er tom når det er i orden. Svarer true når nummeret er ukjent
-        const registrer = async (felt, meld) => {
+        // Registrering: mobilnummeret slås opp i databasen. meld viser hvordan det går, og er tom når det er i orden. igjen er true når det ikke lot seg sjekke
+        const registrer = async (nr, meld) => {
           meld('Sjekker …');
           try {
-            const oppslag = await hent('spillere/47' + felt.value),
+            const oppslag = await hent('spillere/47' + nr),
               funnet = oppslag && (await hentSpiller(oppslag.fields.slag.stringValue));
-            if (funnet) {
-              settJeg(funnet);
-              felt.blur();
-            }
+            if (funnet) settJeg(funnet);
             meld(funnet ? '' : 'Beklager ingen adgang.\nNummeret er ikke på listen.');
-            return !funnet;
           } catch {
-            meld('Fikk ikke sjekket nummeret. Sjekk nettet, og prøv igjen.');
+            meld('Fikk ikke sjekket nummeret. Sjekk nettet.', true);
           }
         };
         const slagkort = (dag) =>
@@ -2553,7 +2568,7 @@
           const visNummer = () => {
             s.classList.add('nr');
             $('#innsjekk').reset();
-            $('#innsjekk button').disabled = true;
+            $('#innsjekk input').dataset.sist = '';
             $('#innsjekk [role=status]').textContent = '';
           };
           // Tastaturet legger seg over siden, så innholdet løftes tilsvarende
@@ -2565,21 +2580,32 @@
             s.style.paddingBottom = oppe ? dekket + 16 + 'px' : '';
           };
           for (const h of ['resize', 'scroll']) visualViewport.addEventListener(h, tastatur);
+          // Nummeret sjekkes av seg selv når alle åtte sifrene er skrevet. Endres det imens, teller bare det siste
+          const sjekkNummer = async () => {
+            const felt = $('#innsjekk input'),
+              svar = $('#innsjekk [role=status]'),
+              nr = felt.value;
+            svar.textContent = '';
+            if (nr.length < 8) return;
+            await registrer(nr, (t, igjen) => {
+              if (felt.value !== nr) return;
+              svar.textContent = t;
+              if (igjen) svar.insertAdjacentHTML('beforeend', '<button type="button" class="igjen">Prøv igjen</button>');
+            });
+            if (!jeg || !s.classList.contains('nr')) return;
+            felt.blur();
+            tegnSlag();
+            (s.classList.contains('liste') ? skyv : gli)(visStilling);
+          };
           $('#innsjekk').addEventListener('input', (e) => {
             const nr = nummer(e.target.value);
             if (nr !== e.target.value) e.target.value = nr;
-            $('#innsjekk button').disabled = nr.length < 8;
-            $('#innsjekk [role=status]').textContent = '';
+            if (nr !== e.target.dataset.sist) sjekkNummer();
+            e.target.dataset.sist = nr;
           });
-          $('#innsjekk').addEventListener('submit', async (e) => {
+          $('#innsjekk').addEventListener('submit', (e) => {
             e.preventDefault();
-            // Knappen er inaktiv til alle åtte sifrene er skrevet, mens nummeret sjekkes, og til det endres hvis det ikke står på listen
-            const knapp = $('#innsjekk button');
-            knapp.disabled = true;
-            knapp.disabled = !!(await registrer($('#innsjekk input'), (t) => ($('#innsjekk [role=status]').textContent = t)));
-            if (!jeg) return;
-            tegnSlag();
-            if (s.classList.contains('nr')) (s.classList.contains('liste') ? skyv : gli)(visStilling);
+            sjekkNummer();
           });
           const visStilling = async () => {
             s.classList.remove('nr');
@@ -2621,7 +2647,8 @@
           };
           // Overganger. Trykk imens teller ikke
           let glir = false;
-          const synlige = () => [...s.children].filter((x) => x.getClientRects().length),
+          const synlige = () =>
+              [...s.children].filter((x) => x.getClientRects().length && !(x.id === 'innsjekk' && s.classList.contains('nrut'))),
             flytt = async (rader, ms, easing) => {
               const l = rader.map(([x, fra, til]) =>
                 x.animate({ translate: [`0 ${fra}px`, `0 ${til}px`] }, { duration: ms, easing, fill: 'forwards' }),
@@ -2631,6 +2658,7 @@
             },
             INN = [450, 'cubic-bezier(0.2, 0.8, 0.3, 1)'],
             overgang = async (f, neste) => {
+              while (glir) await new Promise((r) => setTimeout(r, 50));
               if (matchMedia('(prefers-reduced-motion: reduce)').matches) return neste();
               glir = true;
               await f(neste);
@@ -2667,6 +2695,58 @@
                 )
               )();
             }, neste);
+          // Mobilmodulen kan dras ned og bort. Da glir resten tilbake dit den sto, med knappen
+          const skjulNummer = async () => {
+            const f = $('#innsjekk'),
+              topp = f.getBoundingClientRect().top;
+            f.querySelector('input').blur();
+            f.style.translate = '';
+            await skyv(() => {
+              s.classList.remove('nr');
+              tastatur();
+              if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+              s.classList.add('nrut');
+              f.style.top = topp + 'px';
+              f.animate(
+                { translate: ['0 0', `0 ${innerHeight - topp}px`], opacity: [1, 0] },
+                { duration: 250, easing: 'ease-in', fill: 'forwards' },
+              );
+            });
+            s.classList.remove('nrut');
+            f.style.top = '';
+            for (const a of f.getAnimations()) a.cancel();
+          };
+          let drag = null,
+            dratt = -1e3;
+          s.addEventListener('pointerdown', (e) => {
+            drag = s.classList.contains('nr') && !glir && e.isPrimary ? { y: e.clientY, t: e.timeStamp, dy: 0 } : null;
+          });
+          s.addEventListener('pointermove', (e) => {
+            if (!drag || !e.isPrimary) return;
+            drag.dy = Math.max(0, e.clientY - drag.y);
+            if (drag.dy < 8 && !drag.i) return;
+            if (!drag.i) s.setPointerCapture(e.pointerId);
+            drag.i = true;
+            $('#innsjekk').style.translate = `0 ${drag.dy}px`;
+          });
+          for (const h of ['pointerup', 'pointercancel'])
+            s.addEventListener(h, (e) => {
+              const d = drag,
+                f = $('#innsjekk');
+              drag = null;
+              if (!d?.i) return;
+              dratt = e.timeStamp;
+              // Langt nok, eller et raskt sveip
+              if (h === 'pointerup' && (d.dy > 80 || (d.dy > 25 && d.dy / (e.timeStamp - d.t) > 0.5))) return skjulNummer();
+              f.style.translate = '';
+              f.animate({ translate: [`0 ${d.dy}px`, '0 0'] }, { duration: 200, easing: 'ease-out' });
+            });
+          $('#innsjekk').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (e.timeStamp - dratt < 100) return;
+            if (e.target.className === 'ned' && !glir) skjulNummer();
+            if (e.target.className === 'igjen') sjekkNummer();
+          });
           const videre = () => {
             if (glir) return;
             if (HOS_CLAUDE) return lukk();
@@ -2675,7 +2755,7 @@
             return STENGT ? gli(visSplash) : lukk();
           };
           s.addEventListener('click', (e) => {
-            if (glir || s.classList.contains('nr')) return;
+            if (glir || s.classList.contains('nr') || e.timeStamp - dratt < 100) return;
             if (s.classList.contains('liste')) {
               if (STENGT && !e.target.closest('button')) return;
               if (!STENGT && jeg && e.target.closest('button')) $('#t-forside').click();
@@ -2684,7 +2764,8 @@
           });
           s.addEventListener('cancel', (e) => {
             e.preventDefault();
-            if (!s.classList.contains('nr')) videre();
+            if (glir) return;
+            s.classList.contains('nr') ? skjulNummer() : videre();
           });
           s.addEventListener('close', () => (STENGT || krever()) && visSplash());
           s.addEventListener('bytt', () => {
