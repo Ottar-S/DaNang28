@@ -893,6 +893,7 @@
         margin-top: 16px;
       }
       #folk article {
+        position: relative;
         margin: 0;
         padding: 0 14px;
         border: 0;
@@ -901,12 +902,14 @@
         color: var(--k);
         font-family: var(--kort);
       }
-      .person {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
+      #folk .person {
         min-height: 68px;
         padding: 8px 0;
+      }
+      /* Plass til telefonknappen, som ligger oppå raden */
+      .person span {
+        flex: 1;
+        margin-right: 40px;
       }
       #folk small {
         display: block;
@@ -914,16 +917,18 @@
         font-size: 13px;
         font-weight: 400;
       }
-      .person a {
+      #folk article > a {
+        position: absolute;
+        z-index: 1;
+        top: 10px;
+        right: 44px;
         display: grid;
-        flex: none;
         place-items: center;
         width: 48px;
         height: 48px;
-        margin-right: -12px;
         color: var(--g1);
       }
-      #folk details {
+      #folk details details {
         border-top: 1px solid var(--line);
       }
       #folk summary {
@@ -2006,9 +2011,11 @@
           const { sti, navn, hcp, mobil } = x,
             nr = mobil && '+' + mobil.replace(/^47(\d{3})(\d\d)(\d{3})$/, '47 $1 $2 $3');
           return (
-            `<article><div class="person"><div><b>${esc(navn)}</b><small>${[hcp && 'hcp ' + esc(hcp), nr ? esc(nr) : 'Mobil mangler'].filter(Boolean).join(' · ')}</small></div>` +
+            '<article>' +
             (nr ? `<a href="tel:+${esc(mobil)}" aria-label="Ring ${esc(navn)}, ${esc(nr)}">${svg(IKON.telefon)}</a>` : '') +
-            `</div><details data-k="${esc(sti)}"><summary>Golfrunder${svg(IKON.ned)}</summary>${Object.keys(RUNDER)
+            `<details data-k="${esc(sti)}"><summary class="person"><span>${esc(navn)}<small>${[hcp && 'hcp ' + esc(hcp), nr ? esc(nr) : 'Mobil mangler'].filter(Boolean).join(' · ')}</small></span>${svg(IKON.ned)}</summary>${Object.keys(
+              RUNDER,
+            )
               .map(
                 (d) =>
                   `<details data-k="${esc(sti)}/${d}"><summary><span>${BANER[RUNDER[d][0]].navn}<small>${cap(dato(+d))}</small></span>${svg(IKON.ned)}</summary><div class="slagfelt">${rundetall(x, d)}</div></details>`,
@@ -2029,7 +2036,7 @@
           folk.innerHTML = deltakerliste(alle);
           for (const x of folk.querySelectorAll('details')) x.open = apne.has(x.dataset.k);
         };
-        const FOLKTEKST = 'Trykk på telefonen for å ringe. Du kan bare endre dine egne slag.';
+        const FOLKTEKST = 'Trykk på navnet for å se slagene, og på telefonen for å ringe. Du kan bare endre dine egne slag.';
         const deltakerside = () => {
           const topp = tilbake('#forside', 'Forside') + '<h2>Deltakerliste</h2>';
           if (!jeg)
