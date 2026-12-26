@@ -1267,7 +1267,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798276599';
+        const VERSJON = '1798277356';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2508,7 +2508,7 @@
             if (!tegn()) return HOS_CLAUDE || visStilling();
             s.classList.remove('liste');
             $('#splash-h').textContent = 'Exotic Bogeys 28';
-            s.querySelector('button').textContent = HOS_CLAUDE ? 'Gå til appen' : 'Til leaderboard';
+            s.querySelector('button').textContent = HOS_CLAUDE ? 'Gå til appen' : 'Til forsiden';
             vis();
           };
           let byttet = 0;
@@ -2519,7 +2519,7 @@
           };
           s.addEventListener('click', (e) => {
             if (Date.now() - byttet < 400) return; // dobbelttrykk på nedtellingen skal ikke hoppe over leaderboarden
-            if (e.target.textContent === 'Til forsiden') $('#t-forside').click();
+            if (e.target.closest('button') && s.classList.contains('liste')) $('#t-forside').click();
             videre();
           });
           s.addEventListener('cancel', (e) => {
