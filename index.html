@@ -1678,7 +1678,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798301762';
+        const VERSJON = '1798302237';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2153,6 +2153,15 @@
         ];
         // Hjemreise 12. mars. Ikke bestilt ennå
         PLAN[12].hjemreise = 'Da Nang til Oslo lufthavn Gardermoen\nAvgangstid settes når flyet er bestilt.';
+        // Middagsforslag fra restaurantlisten: dato og navn
+        for (const [d, navn] of [[4, 'Bếp Cuốn']]) {
+          const m = MAT.flatMap(([, l]) => l).find((x) => x.navn === navn);
+          PLAN[d].middag = `${navn}\nForslag, ikke bestilt\n${m.adr}\nÅpent ${m.tid}`;
+          PLAN[d].lenke.middag = [
+            ['Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf],
+            ['Vis rute i kart', rute(navn + ', ' + m.adr)],
+          ];
+        }
         // Aktiviteter (5., 8. og 11. mars) og middager (4.-11. mars) fylles inn her, f.eks. 8: { aktivitet: 'Marmorfjellene\nKl. 10', middag: 'Sted\nTid' }
         const FYLT_UT = {};
         for (const d in FYLT_UT) Object.assign(PLAN[d], FYLT_UT[d]);
@@ -2900,7 +2909,7 @@
           if (p.avreiseMin) ny('Avreise til golf: ' + bane, `forslag kl. ${klokke(p.avreiseMin)}`, p.avreiseMin);
           if (p.aktivitet) ny(p.aktivitet.split('\n')[0], '', 1020);
           if (p.hjemreise) ny('Avreise fra Da Nang', '', 1440);
-          if (p.middag) ny('Middag: ' + p.middag.split('\n')[0], '', 1320);
+          if (p.middag) ny('Middag: ' + p.middag.split('\n')[0], /\nForslag/.test(p.middag) ? 'forslag' : '', 1320);
           if (bane) ny('Golf: ' + bane, 'utslag kl. 10.00–12.00', 720);
           return l.sort((a, b) => a.slutt - b.slutt);
         });
