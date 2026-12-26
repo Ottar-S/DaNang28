@@ -1902,7 +1902,7 @@
               'Netto er brutto slag minus tildelte slag. Resultatet for en runde er netto mot banens par.',
               'Alle rundene teller. Snittet av resultatene avgjør, og lavest snitt leder.',
               'Eksempel med par 72: Brutto 88 og 15 tildelte slag gir netto 73, altså +1. Blir neste runde +5, er snittet +3.',
-              'Leaderboarden vises når appen åpnes, fra første golfrunde er ferdig 4. mars.',
+              'Leaderboarden ligger på forsiden. Fra første golfrunde er ferdig 4. mars, vises den også når appen åpnes.',
             ],
           ],
           [
@@ -2240,7 +2240,12 @@
               meg = jeg?.sti;
             $('#splash-h').textContent = 'Leaderboard';
             $('#splash p').textContent =
-              melding || (n ? `Stillingen etter ${n} av ${RUNDEDAGER.length} runder` : 'Ingen har ført slag ennå');
+              melding ||
+              (n
+                ? `Stillingen etter ${n} av ${RUNDEDAGER.length} runder`
+                : aktiv()
+                  ? 'Ingen har ført slag ennå'
+                  : 'Ingen runder er spilt ennå. Stillingen kommer her etter første runde 4. mars.');
             $('#stilling').innerHTML = n
               ? '<li class="hode"><span></span><span>Spiller</span><span>Runder</span><b>Snitt</b></li>' +
                 l
@@ -2277,7 +2282,6 @@
           };
           const visSplash = () => {
             if (aktiv()) {
-              $('#tavle').innerHTML = box('Leaderboard', '#leaderboard', 'Stillingen etter rundene som er spilt');
               visStilling();
             } else if (tab.id === 'forside' && !side && tegn()) vis();
           };
@@ -2301,6 +2305,7 @@
             else if (aktiv() && Date.now() - borte > 18e5) visSplash();
             else if (s.open && !s.classList.contains('liste') && !tegn()) lukk();
           });
+          if (!HOS_CLAUDE) $('#tavle').innerHTML = box('Leaderboard', '#leaderboard', 'Stillingen etter rundene som er spilt');
           visSplash();
         }
 
