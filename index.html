@@ -354,6 +354,7 @@
         color: #fff;
       }
       .topp .lukk {
+        z-index: 1;
         position: absolute;
         top: calc(var(--over) + 8px);
         right: calc(var(--g) - 12px);
@@ -1098,7 +1099,39 @@
         --soft: #fffc;
         --m: #fffc;
         color-scheme: dark;
+        padding: 0;
         font-family: var(--kort);
+      }
+      /* Sedlene øverst og kalkulatoren nederst, nær tommelen */
+      #valuta > div {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        max-width: none;
+        min-height: 100%;
+      }
+      #valuta > div > img {
+        flex: 1 1 90px;
+        width: 100%;
+        min-height: 90px;
+        max-height: max(72vw, 40vh);
+        object-fit: cover;
+        object-position: 45% 60%;
+        mask-image: linear-gradient(#000 65%, #0000);
+      }
+      #valuta > div > div {
+        width: 100%;
+        max-width: 472px;
+        margin: 0 auto;
+        padding: 12px var(--g) max(16px, var(--under));
+      }
+      #valuta .lukk::before {
+        content: '';
+        position: absolute;
+        inset: 5px;
+        z-index: -1;
+        border-radius: 50%;
+        background: #0a1138b8;
       }
       #valuta h2 {
         margin: 0 0 18px;
@@ -1464,8 +1497,10 @@
       .kalk label:focus-within {
         outline: 3px solid var(--g1);
       }
-      #valuta.skriv {
-        padding-bottom: 70vh;
+      #valuta.skriv::after {
+        content: '';
+        display: block;
+        height: 70vh;
       }
       #v-info {
         margin: 12px 0 0;
@@ -1604,7 +1639,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798299996';
+        const VERSJON = '1798300195';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1668,31 +1703,38 @@
       <dialog id="valuta" class="topp" aria-labelledby="valuta-h">
         <button class="lukk" type="button" aria-label="Lukk"></button>
         <div>
-          <h2 id="valuta-h">Valutakalkulator</h2>
-          <div class="kalk" id="v-felt">
-            <label for="v-vnd"
-              ><span>Vietnamesiske dong</span
-              ><span class="dong"
-                ><span class="speil"
-                  ><i aria-hidden="true"></i
-                  ><input id="v-vnd" inputmode="numeric" autocomplete="off" aria-label="Vietnamesiske dong, i tusen" /></span
-                ><span class="nuller">000</span></span
-              ><b>VND</b></label
-            >
-            <label for="v-nok"><span>Norske kroner</span><input id="v-nok" inputmode="decimal" autocomplete="off" /><b>NOK</b></label>
-            <label for="v-usd"><span>Amerikanske dollar</span><input id="v-usd" inputmode="decimal" autocomplete="off" /><b>USD</b></label>
-          </div>
-          <p id="v-info" aria-live="polite"></p>
-          <button id="k-hent" type="button">Oppdater kursen</button>
-          <p id="k-svar" role="status" hidden></p>
-          <details>
-            <summary>Skriv inn kursen selv</summary>
-            <div class="kalk">
-              <label for="k-nok"><span>1 dollar i kroner</span><input id="k-nok" inputmode="decimal" autocomplete="off" /><b>NOK</b></label>
-              <label for="k-vnd"><span>1 dollar i dong</span><input id="k-vnd" inputmode="decimal" autocomplete="off" /><b>VND</b></label>
+          <img src="img/sedler.jpg" alt="" />
+          <div>
+            <h2 id="valuta-h">Valutakalkulator</h2>
+            <div class="kalk" id="v-felt">
+              <label for="v-vnd"
+                ><span>Vietnamesiske dong</span
+                ><span class="dong"
+                  ><span class="speil"
+                    ><i aria-hidden="true"></i
+                    ><input id="v-vnd" inputmode="numeric" autocomplete="off" aria-label="Vietnamesiske dong, i tusen" /></span
+                  ><span class="nuller">000</span></span
+                ><b>VND</b></label
+              >
+              <label for="v-nok"><span>Norske kroner</span><input id="v-nok" inputmode="decimal" autocomplete="off" /><b>NOK</b></label>
+              <label for="v-usd"
+                ><span>Amerikanske dollar</span><input id="v-usd" inputmode="decimal" autocomplete="off" /><b>USD</b></label
+              >
             </div>
-            <button id="k-nullstill" type="button">Slett min egen kurs</button>
-          </details>
+            <p id="v-info" aria-live="polite"></p>
+            <button id="k-hent" type="button">Oppdater kursen</button>
+            <p id="k-svar" role="status" hidden></p>
+            <details>
+              <summary>Skriv inn kursen selv</summary>
+              <div class="kalk">
+                <label for="k-nok"
+                  ><span>1 dollar i kroner</span><input id="k-nok" inputmode="decimal" autocomplete="off" /><b>NOK</b></label
+                >
+                <label for="k-vnd"><span>1 dollar i dong</span><input id="k-vnd" inputmode="decimal" autocomplete="off" /><b>VND</b></label>
+              </div>
+              <button id="k-nullstill" type="button">Slett min egen kurs</button>
+            </details>
+          </div>
         </div>
       </dialog>
       <dialog id="norge" class="topp" aria-label="Norge akkurat nå"></dialog>
@@ -3628,21 +3670,22 @@
             const [y, m, x] = d.split('-').map(Number);
             return new Date(y, m - 1, x).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' });
           };
-          // Legger de tre feltene øverst på skjermen, så alle er synlige over tastaturet. Luften nederst (skriv) gir plass til å rulle dit
+          // Løfter kalkulatoren så alle tre feltene er synlige over tastaturet. Luften nederst (skriv) gir plass til å rulle dit
           const visFelt = () => {
             const a = $('#valuta'),
-              v = $('#v-felt');
-            if (!matchMedia('(pointer:coarse)').matches) {
-              v.scrollIntoView({ block: 'nearest' });
-              return;
-            }
-            const { top, bottom } = v.getBoundingClientRect(),
-              over = parseFloat(getComputedStyle(a).paddingTop) - 64; // hakket på mobilen
-            if (top >= over && bottom < (visualViewport?.height ?? innerHeight) - 8) return;
+              v = visualViewport,
+              { top, bottom } = $('#v-felt').getBoundingClientRect(),
+              dy = Math.min(bottom + 12 - (v ? v.offsetTop + v.height : innerHeight), top - 10);
+            if (dy <= 2) return;
             a.classList.add('skriv');
-            const dy = top - over - 10;
-            if (Math.abs(dy) > 2) a.scrollTop += dy;
+            a.scrollTop += dy;
           };
+          // Ned igjen når tastaturet er borte. Litt etter, så et trykk på en knapp treffer der den sto
+          const senk = () =>
+            setTimeout(() => {
+              if ($('#v-felt .dras')) return senk();
+              if (!$('#valuta').contains(document.activeElement?.closest('input'))) $('#valuta').classList.remove('skriv');
+            }, 300);
           // Dongfeltet viser hele tusen, med tre faste nuller bak
           const speil = () => {
             $('.speil i').textContent = inn('v', 'vnd').value;
@@ -3761,7 +3804,10 @@
             d.showModal();
             d.scrollTop = 0;
           });
-          d.addEventListener('click', (e) => (e.target === d || e.target.closest('.lukk')) && d.close());
+          d.addEventListener('click', (e) => (e.target.matches('dialog, dialog > div, img') || e.target.closest('.lukk')) && d.close());
+          d.addEventListener('focusout', senk);
+          visualViewport?.addEventListener('resize', () => felter.contains(document.activeElement?.closest('input')) && visFelt());
+          d.querySelector('details').addEventListener('toggle', (e) => e.target.open && e.target.scrollIntoView({ block: 'nearest' }));
           addEventListener('hashchange', () => d.close());
           for (const f of F) {
             const e = inn('v', f);
