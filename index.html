@@ -227,7 +227,10 @@
         text-align: center;
         cursor: pointer;
         outline: 0;
-        transition: opacity 0.35s;
+        overflow: hidden;
+        transition:
+          opacity 0.35s,
+          padding-bottom 0.2s;
       }
       #splash[open] {
         display: flex;
@@ -297,7 +300,10 @@
         transition: opacity 0.5s;
         content: '';
       }
-      #splash:is(.liste, .nr)::after {
+      #splash.nr::after {
+        opacity: 0.6;
+      }
+      #splash.liste::after {
         opacity: 1;
       }
       #splash.liste[open] {
@@ -316,11 +322,11 @@
         margin-bottom: 0;
       }
       /* Knappen står nederst, og motivasjonen midt mellom teksten under pallen og knappen */
-      #splash.liste button {
+      #splash.liste > button {
         flex: none;
         margin-top: auto;
       }
-      #splash #motto:not(:empty) + button {
+      #splash.liste > #motto:not(:empty) + button {
         margin-top: 0;
       }
       #stand {
@@ -456,26 +462,39 @@
         margin: 14px 0 0;
         font-size: 15px;
       }
-      /* Mobilnummer: første gang, mellom nedtellingen og leaderboarden. Står høyt, så tastaturet ikke dekker feltet */
+      /* Mobilnummer: første gang. Kommer nedenfra i stedet for knappen, og skyver nedtellingen eller leaderboarden oppover.
+         Alt står fra bunnen, så feltet og knappen er synlige over tastaturet også når det ikke er plass til resten */
       #splash:not(.nr) #innsjekk,
-      #splash.nr > :not(h2, #innsjekk, #stengt) {
+      #splash.nr > :is(button, #motto),
+      #splash.nr #om,
+      #splash.tast #stengt {
         display: none;
       }
       #splash.nr[open] {
-        justify-content: flex-start;
-        padding-top: calc(18vh + var(--over));
-        overflow-y: auto;
+        justify-content: flex-end;
+      }
+      #splash.nr.liste::before {
+        display: none;
+      }
+      #splash.nr #stand {
+        flex: none;
       }
       #splash.nr #stengt {
         order: 1;
       }
       #innsjekk {
         display: grid;
+        flex: none;
         justify-items: center;
+        margin-top: auto;
         width: 100%;
         max-width: 340px;
       }
+      #splash:not(.liste) #innsjekk {
+        margin-top: 0;
+      }
       #splash #innsjekk p:first-child {
+        margin-bottom: 16px;
         font-size: min(17px, 4.6vw);
       }
       #innsjekk input {
@@ -498,8 +517,8 @@
         border-color: var(--hot);
       }
       #splash #innsjekk [role='status'] {
-        min-height: 24px;
-        margin: 10px 0 14px;
+        min-height: 45px;
+        margin: 8px 0 10px;
         font-size: 16px;
         line-height: 1.4;
         white-space: pre-line;
@@ -513,8 +532,8 @@
         display: none;
       }
       #splash button:disabled {
-        background: #ffffff33;
-        color: #ffffff99;
+        background: #3b4269;
+        color: #c3c8dc;
       }
       #splash button:focus-visible {
         outline: 3px solid #fff;
@@ -1317,7 +1336,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798282729';
+        const VERSJON = '1798283114';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2532,14 +2551,20 @@
               : '';
           };
           const visNummer = () => {
-            s.classList.remove('liste');
             s.classList.add('nr');
-            $('#splash-h').textContent = 'Hvem er du?';
             $('#innsjekk').reset();
             $('#innsjekk button').disabled = true;
             $('#innsjekk [role=status]').textContent = '';
-            vis();
           };
+          // Tastaturet legger seg over siden, så innholdet løftes tilsvarende
+          const tastatur = () => {
+            const v = visualViewport,
+              dekket = s.clientHeight - v.offsetTop - v.height,
+              oppe = s.classList.contains('nr') && dekket > 60;
+            s.classList.toggle('tast', oppe);
+            s.style.paddingBottom = oppe ? dekket + 16 + 'px' : '';
+          };
+          for (const h of ['resize', 'scroll']) visualViewport.addEventListener(h, tastatur);
           $('#innsjekk').addEventListener('input', (e) => {
             const nr = nummer(e.target.value);
             if (nr !== e.target.value) e.target.value = nr;
@@ -2554,10 +2579,11 @@
             knapp.disabled = !!(await registrer($('#innsjekk input'), (t) => ($('#innsjekk [role=status]').textContent = t)));
             if (!jeg) return;
             tegnSlag();
-            if (s.classList.contains('nr')) gli(visStilling);
+            if (s.classList.contains('nr')) (s.classList.contains('liste') ? skyv : gli)(visStilling);
           });
           const visStilling = async () => {
             s.classList.remove('nr');
+            tastatur();
             s.classList.add('liste');
             $('#splash-h').textContent = 'Leaderboard';
             nyttMotto();
@@ -2593,36 +2619,59 @@
             s.querySelector('button').textContent = HOS_CLAUDE ? 'Gå til appen' : STENGT ? 'Til leaderboard' : 'Til forsiden';
             vis();
           };
-          // Det som vises, glir opp og ut, og det neste kommer inn nedenfra. Trykk imens teller ikke
+          // Overganger. Trykk imens teller ikke
           let glir = false;
-          const gli = async (neste) => {
-            const flytt = (fra, til, ms, easing) =>
-              Promise.all(
-                [...s.children]
-                  .filter((x) => x.getClientRects().length)
-                  .map(async (x) => {
-                    const a = x.animate({ translate: [`0 ${fra}px`, `0 ${til}px`] }, { duration: ms, easing, fill: 'forwards' });
-                    await a.finished;
-                    return a;
-                  }),
+          const synlige = () => [...s.children].filter((x) => x.getClientRects().length),
+            flytt = async (rader, ms, easing) => {
+              const l = rader.map(([x, fra, til]) =>
+                x.animate({ translate: [`0 ${fra}px`, `0 ${til}px`] }, { duration: ms, easing, fill: 'forwards' }),
               );
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return neste();
-            glir = true;
-            s.style.overflow = 'hidden';
-            const ut = await flytt(0, -innerHeight, 320, 'ease-in');
-            for (const a of ut) a.cancel();
-            if (s.open) {
+              await Promise.all(l.map((a) => a.finished));
+              return () => l.forEach((a) => a.cancel());
+            },
+            INN = [450, 'cubic-bezier(0.2, 0.8, 0.3, 1)'],
+            overgang = async (f, neste) => {
+              if (matchMedia('(prefers-reduced-motion: reduce)').matches) return neste();
+              glir = true;
+              await f(neste);
+              glir = false;
+            };
+          // Det som vises, glir opp og ut, og det neste kommer inn nedenfra
+          const gli = (neste) =>
+            overgang(async () => {
+              const ferdig = await flytt(
+                synlige().map((x) => [x, 0, -innerHeight]),
+                320,
+                'ease-in',
+              );
+              ferdig();
+              if (!s.open) return;
               neste();
-              for (const a of await flytt(innerHeight, 0, 450, 'cubic-bezier(0.2, 0.8, 0.3, 1)')) a.cancel();
-            }
-            s.style.overflow = '';
-            glir = false;
-          };
+              (
+                await flytt(
+                  synlige().map((x) => [x, innerHeight, 0]),
+                  ...INN,
+                )
+              )();
+            }, neste);
+          // Det som vises, blir stående og skyves bare til sin nye plass, mens det nye kommer inn nedenfra
+          const skyv = (neste) =>
+            overgang(async () => {
+              const topp = (x) => x.getBoundingClientRect().top,
+                foer = new Map(synlige().map((x) => [x, topp(x)]));
+              neste();
+              (
+                await flytt(
+                  synlige().map((x) => [x, (foer.get(x) ?? innerHeight) - topp(x), 0]),
+                  ...INN,
+                )
+              )();
+            }, neste);
           const videre = () => {
             if (glir) return;
             if (HOS_CLAUDE) return lukk();
-            if (!s.classList.contains('liste')) return gli(jeg ? visStilling : visNummer);
-            if (!jeg) return gli(visNummer);
+            if (!jeg) return skyv(visNummer);
+            if (!s.classList.contains('liste')) return gli(visStilling);
             return STENGT ? gli(visSplash) : lukk();
           };
           s.addEventListener('click', (e) => {
@@ -2638,7 +2687,10 @@
             if (!s.classList.contains('nr')) videre();
           });
           s.addEventListener('close', () => (STENGT || krever()) && visSplash());
-          s.addEventListener('bytt', visNummer);
+          s.addEventListener('bytt', () => {
+            visSplash();
+            visNummer();
+          });
           addEventListener('hashchange', () => STENGT || krever() || lukk());
           $('#tavle').addEventListener('click', (e) => {
             e.preventDefault();
@@ -2649,7 +2701,7 @@
           document.addEventListener('visibilitychange', () => {
             if (document.hidden) borte = Date.now();
             else if (Date.now() - borte > 18e5) visSplash();
-            if (!document.hidden && s.open && !/liste|nr/.test(s.className) && !tegn()) videre();
+            if (!document.hidden && s.open && !s.className && !tegn()) visStilling();
           });
           if (!HOS_CLAUDE) $('#tavle').innerHTML = box('Leaderboard', '#leaderboard', 'Stillingen etter rundene som er spilt');
           // Lastet appen inn en ny utgave av seg selv, fortsetter den der den var: uten splash, eller rett på leaderboarden
