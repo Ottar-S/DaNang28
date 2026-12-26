@@ -2253,6 +2253,66 @@
           if ($('#slag') && !$('#slag').contains(document.activeElement) && !$('#slag .feil')) $('#slag').innerHTML = slagkort(day);
           else visStatus();
         };
+        // ---------- Lagring i databasen ----------
+        // Hver lagring må bevise hvem den kommer fra. Ottar har nøkkelen, som gjelder alt. Spillerne har en hemmelighet mobilen lager selv:
+        // Den første mobilen som fører slag for en spiller, låser dem til seg, og ingen andre mobiler kan endre dem uten at Ottar åpner
+        const nokkel = () => les('eb28-nokkel'),
+          tekst = (v) => ({ stringValue: v }),
+          ROT = BASE.split('/v1/')[1],
+          tilfeldig = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => x.toString(16).padStart(2, '0')).join('');
+        const lagreMed = async (bevis, hemmelig, writes) => {
+          const s = await fetch(BASE.slice(0, -1) + ':commit', {
+            method: 'POST',
+            body: JSON.stringify({
+              writes: [
+                {
+                  update: { name: ROT + bevis, fields: { v: tekst(hemmelig) } },
+                  updateTransforms: [{ fieldPath: 'tid', setToServerValue: 'REQUEST_TIME' }],
+                },
+                ...writes,
+              ],
+            }),
+          });
+          if (!s.ok) throw s;
+        };
+        const lagreMedNokkel = (k, writes) => lagreMed('admin/nokkel', k, writes),
+          laas = (sti) => 'laas/' + sti.split('/').pop();
+        // tall: { <dato>: { <felt>: verdi } }. Bare disse feltene røres
+        const slagendring = (sti, tall) => ({
+          update: {
+            name: ROT + sti,
+            fields: {
+              runder: {
+                mapValue: {
+                  fields: Object.fromEntries(
+                    Object.entries(tall).map(([dag, r]) => [
+                      dag,
+                      { mapValue: { fields: Object.fromEntries(Object.entries(r).map(([f, v]) => [f, tekst(v)])) } },
+                    ]),
+                  ),
+                },
+              },
+            },
+          },
+          updateMask: { fieldPaths: Object.entries(tall).flatMap(([dag, r]) => Object.keys(r).map((f) => `runder.\`${dag}\`.${f}`)) },
+          currentDocument: { exists: true },
+        });
+        const skrivSlag = async (sti, tall) => {
+          const w = slagendring(sti, tall);
+          if (nokkel()) return lagreMedNokkel(nokkel(), [w]);
+          if (!les('eb28-laas')) lagre('eb28-laas', tilfeldig(16));
+          try {
+            await lagreMed(laas(sti), les('eb28-laas'), [w]);
+          } catch (e) {
+            if (e.status !== 403) throw e;
+            // Til de nye reglene er lagt inn i databasen, virker bare den gamle måten. Kan fjernes etterpå
+            const s = await fetch(
+              `${BASE}${sti}?currentDocument.exists=true&${w.updateMask.fieldPaths.map((f) => 'updateMask.fieldPaths=' + encodeURIComponent(f)).join('&')}`,
+              { method: 'PATCH', body: JSON.stringify({ fields: w.update.fields }) },
+            );
+            if (!s.ok) throw s;
+          }
+        };
         const fjernUsendt = (dag, f) => {
           delete usendt[dag][f];
           if (!Object.keys(usendt[dag]).length) delete usendt[dag];
@@ -2285,29 +2345,10 @@
             const pakke = structuredClone(usendt),
               felter = Object.entries(pakke).flatMap(([dag, r]) => Object.keys(r).map((f) => [dag, f]));
             if (jeg?.sti !== sti || !felter.length) throw 0;
-            const s = await fetch(
-              `${BASE}${sti}?currentDocument.exists=true&` +
-                felter.map(([dag, f]) => 'updateMask.fieldPaths=' + encodeURIComponent(`runder.\`${dag}\`.${f}`)).join('&'),
-              {
-                method: 'PATCH',
-                body: JSON.stringify({
-                  fields: {
-                    runder: {
-                      mapValue: {
-                        fields: Object.fromEntries(
-                          Object.entries(pakke).map(([dag, r]) => [
-                            dag,
-                            { mapValue: { fields: Object.fromEntries(Object.entries(r).map(([f, v]) => [f, { stringValue: v }])) } },
-                          ]),
-                        ),
-                      },
-                    },
-                  },
-                }),
-              },
-            );
-            if (!s.ok) throw s;
-            const svar = spiller(sti, await s.json());
+            await skrivSlag(sti, pakke);
+            const lagret = await hent(sti);
+            if (!lagret) throw { status: 404 };
+            const svar = spiller(sti, lagret);
             if (jeg?.sti === sti) {
               settJeg(svar);
               for (const [dag, f] of felter) if (usendt[dag]?.[f] === pakke[dag][f]) fjernUsendt(dag, f);
@@ -2315,7 +2356,8 @@
               igjen = true;
             }
           } catch (e) {
-            if (e.status === 403 || e.status === 404) slagfeil = 'Slagene ble ikke lagret. Si fra til Ottar.';
+            if (e.status === 403) slagfeil = 'Slagene dine føres fra en annen mobil. Be Ottar åpne for denne. Tallene er tatt vare på her.';
+            if (e.status === 404) slagfeil = 'Slagene ble ikke lagret. Si fra til Ottar.';
           }
           sender = false;
           if (igjen && Object.keys(usendt).length) sendSlag();
@@ -2440,30 +2482,12 @@
         };
         // ---------- Legge til, endre og slette deltakere ----------
         // Databasen krever nøkkelen i hver lagring, så knappene alene gir ingen tilgang. Den limes inn én gang og ligger bare på denne enheten
-        const nokkel = () => les('eb28-nokkel'),
-          folkknapp = () =>
-            nokkel()
-              ? '<button type="button" class="knapp" data-endre="">Legg til deltaker</button>'
-              : /^Ottar\b/.test(jeg.navn)
-                ? '<button type="button" class="knapp" data-endre="">Rediger deltakere</button>'
-                : '';
-        const tekst = (v) => ({ stringValue: v }),
-          ROT = BASE.split('/v1/')[1];
-        const lagreMedNokkel = async (k, writes) => {
-          const s = await fetch(BASE.slice(0, -1) + ':commit', {
-            method: 'POST',
-            body: JSON.stringify({
-              writes: [
-                {
-                  update: { name: ROT + 'admin/nokkel', fields: { v: tekst(k) } },
-                  updateTransforms: [{ fieldPath: 'tid', setToServerValue: 'REQUEST_TIME' }],
-                },
-                ...writes,
-              ],
-            }),
-          });
-          if (!s.ok) throw s;
-        };
+        const folkknapp = () =>
+          nokkel()
+            ? '<button type="button" class="knapp" data-endre="">Legg til deltaker</button>'
+            : /^Ottar\b/.test(jeg.navn)
+              ? '<button type="button" class="knapp" data-endre="">Rediger deltakere</button>'
+              : '';
         // Lagrer én deltaker, eller sletter når ny er null. Nummeret slås opp under spillere, så det må alltid følge med
         const lagreDeltaker = async (sti, ny) => {
           const alle = await hentAlle(),
@@ -2478,7 +2502,7 @@
           else {
             const fields = { navn: tekst(ny.navn), hcp: tekst(ny.hcp), mobil: tekst(mobil) };
             if (!sti) {
-              sti = jeg.sti.replace(/[^/]+$/, 'd' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16)).join(''));
+              sti = jeg.sti.replace(/[^/]+$/, 'd' + tilfeldig(8));
               fields.plass = { integerValue: String(Math.max(0, ...alle.map((x) => x.plass)) + 1) };
             }
             writes.push({
@@ -2498,16 +2522,7 @@
             status = (t) => $('#folkstatus') && ($('#folkstatus').textContent = t);
           status('Lagrer …');
           try {
-            await lagreMedNokkel(nokkel(), [
-              {
-                update: {
-                  name: ROT + sti,
-                  fields: { runder: { mapValue: { fields: { [dag]: { mapValue: { fields: { [f]: tekst(v) } } } } } } },
-                },
-                updateMask: { fieldPaths: [`runder.\`${dag}\`.${f}`] },
-                currentDocument: { exists: true },
-              },
-            ]);
+            await lagreMedNokkel(nokkel(), [slagendring(sti, { [dag]: { [f]: v } })]);
             status(`Lagret for ${navn}.`);
             hentAlle().then(tegnFolk, () => {});
           } catch (e) {
@@ -2545,7 +2560,9 @@
                 skrivefelt('Hcp', 'hcp', x?.hcp || '', 'inputmode="decimal" maxlength="5"'),
               AVBRYT +
                 '<button class="knapp hoved">Lagre</button>' +
-                (x && x.sti !== jeg.sti ? '<button type="button" class="knapp fare hel" data-valg="slett">Slett deltaker</button>' : ''),
+                (x && x.sti !== jeg.sti
+                  ? '<button type="button" class="knapp hel" data-valg="mobil">Tillat ny mobil</button><button type="button" class="knapp fare hel" data-valg="slett">Slett deltaker</button>'
+                  : ''),
             );
           if (!rediger.open) rediger.showModal();
         };
@@ -2611,6 +2628,19 @@
           if (valg === 'avbryt') rediger.close();
           if (valg === 'slett') visSlett();
           if (valg === 'ja') lagreOgLukk(null);
+          if (valg === 'mobil')
+            utfor(async () => {
+              try {
+                await lagreMedNokkel(nokkel(), [{ delete: ROT + laas(redigerer.sti) }]);
+              } catch (e) {
+                // Koden kan være riktig selv om låsene ikke finnes i databasen ennå
+                if (e.status === 403) await lagreMedNokkel(nokkel(), []);
+                throw e.status === 403 ? 'Reglene med lås er ikke lagt inn i databasen ennå.' : e;
+              }
+              rediger.close();
+              $('#folkstatus').textContent =
+                `${redigerer.navn} kan nå føre slag fra en ny mobil. Den første som fører, blir den som gjelder.`;
+            });
         });
         addEventListener('hashchange', () => rediger.close());
         $('#view').addEventListener('click', (e) => {
