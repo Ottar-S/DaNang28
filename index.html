@@ -188,6 +188,23 @@
         outline: 3px solid var(--hot);
         outline-offset: -4px;
       }
+      /* Norsk flagg på forsiden. Trykkflaten er større enn flagget */
+      #flagg {
+        position: absolute;
+        z-index: 1;
+        top: calc(4px + var(--over));
+        right: calc(var(--g) - 12px);
+        padding: 12px;
+        border: 0;
+        background: none;
+        cursor: pointer;
+      }
+      #flagg svg {
+        display: block;
+        width: 36px;
+        border-radius: 4px;
+        box-shadow: 0 1px 8px #050d2eb0;
+      }
       header h1,
       header p {
         z-index: 1;
@@ -217,6 +234,125 @@
         border: 0;
         padding: 0;
         color: #fff;
+      }
+      /* ---------- Klokken og været i Norge ---------- */
+      #norge {
+        padding: calc(var(--over) + 64px) var(--g) max(24px, var(--under));
+        background: linear-gradient(#17407f, var(--sea) 70%);
+        text-align: center;
+        cursor: pointer;
+        overflow-y: auto;
+      }
+      #norge > div {
+        max-width: 440px;
+        margin: 0 auto;
+      }
+      #norge h2 {
+        margin: 0;
+        font-size: 20px;
+      }
+      #norge time {
+        display: block;
+        margin: 4px 0;
+        color: var(--hot);
+        font-size: clamp(76px, 25vw, 112px);
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+      }
+      #norge p {
+        margin: 0;
+        color: #fffc;
+      }
+      #norge svg {
+        width: 34px;
+        height: 34px;
+      }
+      #norge .na {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        margin: 28px 0 18px;
+        text-align: left;
+      }
+      #norge .na svg {
+        width: 76px;
+        height: 76px;
+      }
+      #norge .na b {
+        display: block;
+        font-size: 38px;
+        line-height: 1.1;
+      }
+      #norge :is(ol, ul) {
+        margin: 0 0 12px;
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: #ffffff17;
+        list-style: none;
+        font-variant-numeric: tabular-nums;
+      }
+      #norge li {
+        display: block;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      #norge li svg {
+        padding: 0;
+        border-radius: 0;
+        background: none;
+      }
+      #norge ol {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        padding-inline: 4px;
+      }
+      #norge ol :is(small, svg, b) {
+        display: block;
+        margin: 2px auto;
+      }
+      #norge small {
+        color: #fffc;
+        font-size: 14px;
+      }
+      #norge ul li {
+        display: grid;
+        grid-template-columns: 1fr 34px 96px;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 0;
+        text-align: left;
+        line-height: 1.35;
+      }
+      #norge ul b {
+        text-align: right;
+      }
+      #norge .kilde {
+        margin-top: 18px;
+        font-size: 13px;
+      }
+      #norge a {
+        display: inline-block;
+        padding: 6px 0;
+        color: #fff;
+      }
+      #norge .lukk {
+        position: absolute;
+        top: calc(var(--over) + 8px);
+        right: calc(var(--g) - 12px);
+        width: 48px;
+        height: 48px;
+        padding: 12px;
+        border: 0;
+        background: none;
+        color: #fff;
+      }
+      #norge .lukk svg {
+        width: 24px;
+        height: 24px;
       }
       /* ---------- Splash med nedtelling ---------- */
       #splash {
@@ -1447,7 +1583,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798298175';
+        const VERSJON = '1798298389';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1473,6 +1609,13 @@
         <img id="topp" src="img/forside.jpg" alt="Dragebroen og fyrverkeri over Han-elven i Đà Nẵng om natten" />
         <div id="bilder" hidden></div>
         <button id="forstorr" type="button" aria-haspopup="dialog" hidden></button>
+        <button id="flagg" type="button" aria-haspopup="dialog" aria-label="Klokken og været i Norge">
+          <svg viewBox="0 0 22 16" aria-hidden="true">
+            <path fill="#ba0c2f" d="M0 0h22v16H0z" />
+            <path fill="#fff" d="M6 0h4v16H6zM0 6h22v4H0z" />
+            <path fill="#00205b" d="M7 0h2v16H7zM0 7h22v2H0z" />
+          </svg>
+        </button>
         <h1>Exotic Bogeys 28</h1>
         <p>Vietnam, 3.–12. mars 2028</p>
       </header>
@@ -1498,6 +1641,7 @@
           <p role="status"></p>
         </form>
       </dialog>
+      <dialog id="norge" aria-label="Norge akkurat nå"></dialog>
       <dialog id="rediger" aria-labelledby="rediger-h"></dialog>
       <dialog id="galleri" aria-label="Bilder fra Đà Nẵng"></dialog>
       <main id="home" role="tabpanel" aria-labelledby="t-forside" hidden>
@@ -2570,6 +2714,7 @@
           forrigeFane = tab.id;
           $('#bilder').hidden = $('#forstorr').hidden = !program;
           $('#topp').hidden = program;
+          $('#flagg').hidden = tab.id !== 'forside' || !!side;
           if (program) {
             if (!nyFane) return;
             velgBilde(bilde + 1);
@@ -3205,6 +3350,155 @@
               e.preventDefault();
               bytt(1);
             }
+          });
+        }
+
+        // ---------- Klokken og været i Norge ----------
+        // Været kommer fra Meteorologisk institutt, som også leverer det til Yr. Bare Oslos posisjon sendes.
+        // Vilkårene deres krever kreditering, og at varselet ikke hentes på nytt før tiden i Expires
+        {
+          const n = $('#norge'),
+            OSLO = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=59.91&lon=10.75',
+            YR = 'https://www.yr.no/nb/v%C3%A6rvarsel/daglig-tabell/1-72837/Norge/Oslo/Oslo/Oslo',
+            TIME = 36e5;
+          const norsk = (t, valg) => new Date(t).toLocaleString('nb-NO', { timeZone: 'Europe/Oslo', ...valg }),
+            norskTime = (t) => +new Date(t).toLocaleString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hourCycle: 'h23' }),
+            norskKl = (t) => new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' }),
+            norskDag = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Oslo' });
+          const grader = (t) => `${Math.round(t) || 0}°`.replace('-', '−'),
+            mm = (t) => String(Math.round(t * 10) / 10).replace('.', ',');
+          // Værkodene er satt sammen av styrke, nedbør, byger og torden, for eksempel lightrainshowersandthunder_day
+          const vaertekst = (kode) => {
+            const fast = { clearsky: 'Klarvær', fair: 'Lettskyet', partlycloudy: 'Delvis skyet', cloudy: 'Skyet', fog: 'Tåke' }[
+              kode.split('_')[0]
+            ];
+            if (fast) return fast;
+            const slag = /sleet/.test(kode) ? 'sludd' : /snow/.test(kode) ? 'snø' : 'regn',
+              byger = /showers/.test(kode),
+              styrke = /^light/.test(kode) ? 'lett' : /^heavy/.test(kode) ? 'kraftig' : '';
+            return cap(
+              [styrke && styrke + (byger ? 'e' : ''), slag + (byger ? 'byger' : '')].filter(Boolean).join(' ') +
+                (/thunder/.test(kode) ? ' og torden' : ''),
+            );
+          };
+          const vaerikon = (kode) => {
+            const natt = /_night/.test(kode),
+              bare = /^clearsky/.test(kode),
+              himmel = /_/.test(kode),
+              nedbor = /rain|sleet|snow/.test(kode);
+            const sol = natt
+                ? '<path fill="#f4e7b0" d="M21 4a11 11 0 1 0 9 17A10 10 0 0 1 21 4z"/>'
+                : '<circle cx="18" cy="16" r="9" fill="#ffd23f"/>',
+              sky = '<path fill="#dfe8f2" d="M15 34a8 8 0 0 1 0-16 11 11 0 0 1 21-1 8.500 8.500 0 0 1 0 17z"/>',
+              drape = (x) => `<path stroke="#6fc3ff" stroke-width="3" stroke-linecap="round" d="M${x} 38l-2 6"/>`,
+              fnugg = (x) => `<circle cx="${x}" cy="41" r="2.500" fill="#fff"/>`;
+            return (
+              '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
+              (bare
+                ? natt
+                  ? '<path fill="#f4e7b0" d="M28 8a17 17 0 1 0 13 25A16 16 0 0 1 28 8z"/>'
+                  : '<circle cx="24" cy="24" r="13" fill="#ffd23f"/>'
+                : (himmel ? sol : '') + sky) +
+              (nedbor
+                ? /sleet/.test(kode)
+                  ? drape(17) + fnugg(25) + drape(35)
+                  : [17, 26, 35].map(/snow/.test(kode) ? fnugg : drape).join('')
+                : '') +
+              (/thunder/.test(kode) ? '<path fill="#ffd23f" d="M28 24l-8 11h5l-2 9 9-12h-5l3-8z"/>' : '') +
+              (/^fog/.test(kode) ? '<path stroke="#dfe8f2" stroke-width="3" stroke-linecap="round" d="M10 39h28M14 45h20"/>' : '') +
+              '</svg>'
+            );
+          };
+          const kodeFor = (x) => (x.data.next_1_hours || x.data.next_6_hours || x.data.next_12_hours)?.summary.symbol_code || 'cloudy',
+            temp = (x) => x.data.instant.details.air_temperature;
+          const vaer = (lager, naa) => {
+            const alle = lager.rader.map((x) => ({ ...x, t: Date.parse(x.time) })),
+              i = alle.findLastIndex((x) => x.t <= naa),
+              x = alle[Math.max(i, 0)];
+            // Et varsel som er for gammelt, vises ikke
+            if (!x || naa - x.t > 6 * TIME) return '';
+            const regn = x.data.next_1_hours?.details?.precipitation_amount,
+              timer = [3, 6, 9, 12, 15].map((h) => alle.find((y) => y.t >= x.t + h * TIME)).filter(Boolean),
+              dager = [...new Set(alle.map((y) => norskDag(y.t)))]
+                .filter((d) => d > norskDag(naa))
+                .slice(0, 4)
+                .map((d) => alle.filter((y) => norskDag(y.t) === d));
+            const midtPaa = (l) => l.reduce((a, b) => (Math.abs(norskTime(b.t) - 12) < Math.abs(norskTime(a.t) - 12) ? b : a)),
+              dagkode = (y) => (y.data.next_6_hours || y.data.next_12_hours || y.data.next_1_hours)?.summary.symbol_code || 'cloudy';
+            return (
+              `<div class="na">${vaerikon(kodeFor(x))}<p><b>${grader(temp(x))}</b>${vaertekst(kodeFor(x))} i Oslo<br><small>${
+                regn ? mm(regn) + ' mm nedbør, ' : ''
+              }vind ${Math.round(x.data.instant.details.wind_speed)} m/s</small></p></div>` +
+              `<ol aria-label="De neste timene">${timer
+                .map(
+                  (y) =>
+                    `<li><small>kl. ${String(norskTime(y.t)).padStart(2, '0')}</small>${vaerikon(kodeFor(y))}<b>${grader(temp(y))}</b></li>`,
+                )
+                .join('')}</ol>` +
+              `<ul aria-label="De neste dagene">${dager
+                .map((l) => {
+                  const m = midtPaa(l),
+                    g = l.map(temp);
+                  return `<li><span>${cap(norsk(m.t, { weekday: 'long' }))}<br><small>${vaertekst(dagkode(m))}</small></span>${vaerikon(
+                    dagkode(m),
+                  )}<b>${grader(Math.min(...g))} / ${grader(Math.max(...g))}</b></li>`;
+                })
+                .join('')}</ul>`
+            );
+          };
+          const tegnVaer = (melding) => {
+            const lager = les('eb28-oslo'),
+              innhold = lager ? vaer(lager, Date.now()) : '';
+            $('#vaer').innerHTML =
+              (innhold || `<p class="na">${melding || 'Henter været …'}</p>`) +
+              (innhold && melding
+                ? `<p><small>Uten nett. Varselet ble hentet ${norsk(lager.hentet, { weekday: 'long' })} kl. ${norskKl(lager.hentet).replace(':', '.')}.</small></p>`
+                : '');
+          };
+          const hentVaer = async () => {
+            tegnVaer();
+            if (les('eb28-oslo')?.utlop > Date.now()) return;
+            try {
+              const s = await fetch(OSLO, { signal: AbortSignal.timeout(15000) });
+              if (!s.ok) throw s;
+              const { properties } = await s.json();
+              lagre('eb28-oslo', {
+                rader: properties.timeseries,
+                hentet: Date.now(),
+                utlop: Math.max(Date.parse(s.headers.get('expires')) || 0, Date.now() + TIME / 4),
+              });
+              if (n.open) tegnVaer();
+            } catch {
+              if (n.open) tegnVaer('Fikk ikke hentet været.');
+            }
+          };
+          let gang = 0;
+          const tikk = () => {
+            const t = n.querySelector('time'),
+              kl = norskKl(Date.now());
+            if (t.textContent === kl) return;
+            t.textContent = kl;
+            n.querySelector('.dato').textContent = cap(norsk(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }));
+          };
+          $('#flagg').addEventListener('click', () => {
+            n.innerHTML =
+              '<div><h2>Norge akkurat nå</h2><time></time><p class="dato"></p><div id="vaer" aria-live="polite"></div>' +
+              `<p class="kilde"><a href="${YR}" target="_blank" rel="noopener">Se hele varselet på yr.no</a><br>` +
+              'Værdata fra <a href="https://api.met.no/" target="_blank" rel="noopener">Meteorologisk institutt</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.no" target="_blank" rel="noopener">CC BY 4.0</a></p></div>' +
+              `<button class="lukk" type="button" aria-label="Lukk">${svg(IKON.lukk)}</button>`;
+            tikk();
+            n.showModal();
+            n.scrollTop = 0;
+            hentVaer();
+            gang = setInterval(tikk, 1000);
+          });
+          n.addEventListener('click', (e) => e.target.closest('a') || n.close());
+          n.addEventListener('close', () => clearInterval(gang));
+          addEventListener('hashchange', () => n.close());
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden || !n.open) return;
+            tikk();
+            hentVaer();
           });
         }
 
