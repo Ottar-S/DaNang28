@@ -299,6 +299,14 @@
       #om a {
         color: inherit;
       }
+      /* Uten liste står pallen omtrent midt på skjermen: tre deler luft over og én under */
+      #splash.liste:has(#motto:not(:empty))::before {
+        flex: 3 1 0;
+        content: '';
+      }
+      #splash:has(#motto:not(:empty)) #stand {
+        flex: 1 1 auto;
+      }
       /* Motivasjon og knapp står nederst */
       #splash.liste button {
         flex: none;
@@ -1245,7 +1253,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798275169';
+        const VERSJON = '1798275494';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
