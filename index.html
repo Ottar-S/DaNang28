@@ -2301,17 +2301,7 @@
           const w = slagendring(sti, tall);
           if (nokkel()) return lagreMedNokkel(nokkel(), [w]);
           if (!les('eb28-laas')) lagre('eb28-laas', tilfeldig(16));
-          try {
-            await lagreMed(laas(sti), les('eb28-laas'), [w]);
-          } catch (e) {
-            if (e.status !== 403) throw e;
-            // Til de nye reglene er lagt inn i databasen, virker bare den gamle måten. Kan fjernes etterpå
-            const s = await fetch(
-              `${BASE}${sti}?currentDocument.exists=true&${w.updateMask.fieldPaths.map((f) => 'updateMask.fieldPaths=' + encodeURIComponent(f)).join('&')}`,
-              { method: 'PATCH', body: JSON.stringify({ fields: w.update.fields }) },
-            );
-            if (!s.ok) throw s;
-          }
+          await lagreMed(laas(sti), les('eb28-laas'), [w]);
         };
         const fjernUsendt = (dag, f) => {
           delete usendt[dag][f];
@@ -2498,7 +2488,7 @@
           if (opptatt) throw `Nummeret står allerede på ${opptatt.navn}.`;
           const writes = [];
           if (for_?.mobil && for_.mobil !== mobil) writes.push({ delete: `${ROT}spillere/${for_.mobil}` });
-          if (!ny) writes.push({ delete: ROT + sti });
+          if (!ny) writes.push({ delete: ROT + sti }, { delete: ROT + laas(sti) });
           else {
             const fields = { navn: tekst(ny.navn), hcp: tekst(ny.hcp), mobil: tekst(mobil) };
             if (!sti) {
@@ -2630,13 +2620,7 @@
           if (valg === 'ja') lagreOgLukk(null);
           if (valg === 'mobil')
             utfor(async () => {
-              try {
-                await lagreMedNokkel(nokkel(), [{ delete: ROT + laas(redigerer.sti) }]);
-              } catch (e) {
-                // Koden kan være riktig selv om låsene ikke finnes i databasen ennå
-                if (e.status === 403) await lagreMedNokkel(nokkel(), []);
-                throw e.status === 403 ? 'Reglene med lås er ikke lagt inn i databasen ennå.' : e;
-              }
+              await lagreMedNokkel(nokkel(), [{ delete: ROT + laas(redigerer.sti) }]);
               rediger.close();
               $('#folkstatus').textContent =
                 `${redigerer.navn} kan nå føre slag fra en ny mobil. Den første som fører, blir den som gjelder.`;
