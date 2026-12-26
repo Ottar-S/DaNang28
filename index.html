@@ -307,15 +307,15 @@
       #om a {
         color: inherit;
       }
-      /* Uten liste står pallen omtrent midt på skjermen: tre deler luft over og én under */
+      /* Uten liste står pallen omtrent midt på skjermen: to deler luft over og én under */
       #splash.liste:has(#motto:not(:empty))::before {
-        flex: 3 1 0;
+        flex: 2 1 0;
         content: '';
       }
-      #splash:has(#motto:not(:empty)) #stand {
-        flex: 1 1 auto;
+      #splash:has(#motto:not(:empty)) :is(#stand, #om) {
+        margin-bottom: 0;
       }
-      /* Motivasjon og knapp står nederst */
+      /* Knappen står nederst, og motivasjonen midt mellom teksten under pallen og knappen */
       #splash.liste button {
         flex: none;
         margin-top: auto;
@@ -388,8 +388,12 @@
         background: linear-gradient(#eab487, #bf7a45);
       }
       #splash #motto {
+        display: grid;
+        flex: 1 0 auto;
+        align-content: center;
         max-width: 340px;
-        margin: auto 0 24px;
+        margin: 0;
+        padding: 16px 0;
         color: var(--hot);
         font-size: 20px;
         font-weight: 600;
@@ -1263,7 +1267,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798275693';
+        const VERSJON = '1798276599';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
