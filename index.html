@@ -1355,7 +1355,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798283988';
+        const VERSJON = '1798284404';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2566,6 +2566,7 @@
               : '';
           };
           const visNummer = () => {
+            clearTimeout(lukkes);
             s.classList.add('nr');
             $('#innsjekk').reset();
             $('#innsjekk input').dataset.sist = '';
@@ -2581,7 +2582,14 @@
           };
           for (const h of ['resize', 'scroll']) visualViewport.addEventListener(h, tastatur);
           // Nummeret sjekkes av seg selv når alle åtte sifrene er skrevet. Endres det imens, teller bare det siste
+          // Står det ikke på listen, glir modulen ned igjen etter fire sekunder, hvis ingen begynner å rette det
+          let lukkes = 0;
+          const lukkSnart = (ms) => {
+            clearTimeout(lukkes);
+            lukkes = setTimeout(() => (drag?.i || glir ? lukkSnart(500) : s.classList.contains('nr') && skjulNummer()), ms);
+          };
           const sjekkNummer = async () => {
+            clearTimeout(lukkes);
             const felt = $('#innsjekk input'),
               svar = $('#innsjekk [role=status]'),
               nr = felt.value;
@@ -2592,7 +2600,8 @@
               svar.textContent = t;
               if (igjen) svar.insertAdjacentHTML('beforeend', '<button type="button" class="igjen">Prøv igjen</button>');
             });
-            if (!jeg || !s.classList.contains('nr')) return;
+            if (!s.classList.contains('nr') || felt.value !== nr) return;
+            if (!jeg) return svar.querySelector('.igjen') || lukkSnart(4000);
             felt.blur();
             tegnSlag();
             (s.classList.contains('liste') ? skyv : gli)(visStilling);
@@ -2697,6 +2706,7 @@
             }, neste);
           // Mobilmodulen kan dras ned og bort. Da glir resten tilbake dit den sto, med knappen
           const skjulNummer = async () => {
+            clearTimeout(lukkes);
             const f = $('#innsjekk'),
               topp = f.getBoundingClientRect().top;
             f.querySelector('input').blur();
