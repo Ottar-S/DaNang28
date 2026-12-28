@@ -693,13 +693,18 @@
         padding: 0;
         background: linear-gradient(#ffffffb3 0 0) center / 44px 5px no-repeat;
       }
-      #splash #innsjekk .igjen {
+      #splash #innsjekk .lenke {
         display: block;
         min-height: 0;
         margin: 2px auto 0;
         padding: 0 8px;
         background: none;
         color: var(--hot);
+      }
+      #splash #innsjekk #byttnr {
+        min-height: 40px;
+        margin: 6px auto -8px;
+        font-size: 15px;
       }
       #innsjekk input {
         box-sizing: border-box;
@@ -1787,7 +1792,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798468880';
+        const VERSJON = '1798469692';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -1857,6 +1862,7 @@
             placeholder="Kode"
             hidden
           />
+          <button type="button" id="byttnr" class="lenke" hidden>Bytt mobilnummer</button>
           <p role="status"></p>
         </form>
       </dialog>
@@ -2671,11 +2677,14 @@
             const oppslag = await hent('spillere/47' + nr);
             if (oppslag && !kode) {
               meld('');
-              return +oppslag.fields.kode.integerValue;
+              const lengde = +oppslag.fields.kode.integerValue;
+              lagre('eb28-nr', { nr, lengde }); // huskes til koden er riktig, så nummeret ikke må skrives inn på nytt
+              return lengde;
             }
             const sti = oppslag && (await hent(await kodesti('47' + nr, kode)))?.fields.slag.stringValue;
             if (oppslag && !sti) return meld('Beklager, ingen adgang.\nKoden er feil.');
             const funnet = sti && (await hentSpiller(sti));
+            lagre('eb28-nr', null);
             if (funnet) {
               settJeg(funnet);
               lagre('eb28-nyreg', funnet.nyReg);
@@ -3750,18 +3759,20 @@
           const visSteg = (n) => {
             lengde = n;
             $('#mobilnr').hidden = !!n;
-            $('#regkode').hidden = !n;
+            $('#regkode').hidden = $('#byttnr').hidden = !n;
             $('#ledetekst').innerHTML = n
               ? 'Du er på listen.<br />Skriv inn koden du har fått:'
               : 'Skriv inn mobilnummeret ditt,<br />så skal jeg sjekke om du er på listen:';
           };
           const visNummer = () => {
-            lukkSnart(6500);
+            const husket = les('eb28-nr');
             s.classList.add('nr');
             $('#innsjekk').reset();
             $('#mobilnr').dataset.sist = $('#regkode').dataset.sist = '';
             $('#innsjekk [role=status]').textContent = '';
-            visSteg(0);
+            if (husket) $('#mobilnr').value = husket.nr;
+            else lukkSnart(6500);
+            visSteg(husket?.lengde || 0);
           };
           // Tastaturet legger seg over siden, så innholdet løftes tilsvarende
           const tastatur = () => {
@@ -3794,7 +3805,7 @@
               (t, igjen) => {
                 if (endret()) return;
                 svar.textContent = t;
-                if (igjen) svar.insertAdjacentHTML('beforeend', '<button type="button" class="igjen">Prøv igjen</button>');
+                if (igjen) svar.insertAdjacentHTML('beforeend', '<button type="button" class="lenke igjen">Prøv igjen</button>');
               },
               lengde ? skrevet : '',
             );
@@ -3969,8 +3980,13 @@
               f.animate({ translate: [`0 ${d.dy}px`, '0 0'] }, { duration: 200, easing: 'ease-out' });
             });
           $('#innsjekk').addEventListener('click', (e) => {
-            if (e.target.className === 'igjen') sjekk();
-            if (e.target.closest('input, .igjen')) e.stopPropagation();
+            if (e.target.matches('.igjen')) sjekk();
+            if (e.target.id === 'byttnr') {
+              lagre('eb28-nr', null);
+              visNummer();
+              $('#mobilnr').focus({ preventScroll: true });
+            }
+            if (e.target.closest('input, .lenke')) e.stopPropagation();
           });
           const videre = () => {
             if (glir) return;
