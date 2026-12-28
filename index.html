@@ -1737,7 +1737,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798451293';
+        const VERSJON = '1798452368';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2229,7 +2229,10 @@
         // Hjemreise 12. mars. Ikke bestilt ennå
         PLAN[12].hjemreise = 'Da Nang til Oslo lufthavn Gardermoen\nAvgangstid settes når flyet er bestilt.';
         // Middagsforslag fra restaurantlisten: dato og navn
-        for (const [d, navn] of [[4, 'Bếp Cuốn']]) {
+        for (const [d, navn] of [
+          [4, 'Bếp Cuốn'],
+          [6, 'Si Dining'],
+        ]) {
           const m = MAT.flatMap(([, l]) => l).find((x) => x.navn === navn);
           PLAN[d].middag = `${navn}\n${m.merke}\n\n${m.tekst}\n\nForslag, ikke bestilt\n${m.adr}\nÅpent ${m.tid}`;
           PLAN[d].lenke.middag = [
