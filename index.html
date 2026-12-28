@@ -1720,7 +1720,7 @@
       #deltakere {
         margin-bottom: 8px;
       }
-      :is(#neste, #tavle, #regler, #deltakere, #admin, #folk, #tips) .box {
+      :is(#neste, #tavle, #regler, #deltakere, #folk, #tips) .box {
         margin: 0;
         padding: 16px 14px;
       }
@@ -1902,7 +1902,6 @@
         <div id="tavle"></div>
         <div id="regler"></div>
         <div id="deltakere"></div>
-        <div id="admin"></div>
       </main>
     </div>
     <nav role="tablist" aria-label="Faner"></nav>
@@ -2615,7 +2614,6 @@
         };
         const settJeg = (ny) => {
           lagre('eb28-jeg', (jeg = ny));
-          visAdminlenke();
         };
         // Norsk mobilnummer med åtte siffer. Landkode og mellomrom fjernes, så det mobilen fyller inn selv, også virker
         const nummer = (t) =>
@@ -3142,7 +3140,6 @@
               if (!v.kode) throw 'Lim inn koden først.';
               await lagreMedNokkel(v.kode, []);
               lagre('eb28-nokkel', v.kode);
-              visAdminlenke();
               rediger.close();
               tegnSide();
             });
@@ -3223,8 +3220,10 @@
         // ---------- Adminside ----------
         // Viser hvem som har registrert seg, og hva de har gjort. Loggen kan bare hentes med et tall som regnes ut fra koden,
         // og det sendes som grensen for hvor mange rader som hentes
-        const visAdminlenke = () =>
-          ($('#admin').innerHTML = !HOS_CLAUDE && erOttar() ? box('Admin', '#admin', 'Hvem som har registrert seg, og aktivitet') : '');
+        // Ottar åpner siden ved å trykke på forsidebildet. For andre skjer det ingenting
+        $('header').addEventListener('click', (e) => {
+          if (!HOS_CLAUDE && erOttar() && tab.id === 'forside' && !side && !e.target.closest('button')) location.hash = '#admin';
+        });
         const verdi = (f) =>
           f.timestampValue
             ? new Date(f.timestampValue)
@@ -4595,7 +4594,6 @@
         // ---------- Regler og deltakerliste på forsiden ----------
         $('#regler').innerHTML = box('Regler og sånn', '#regler', 'Føring av slag og leaderboard');
         $('#deltakere').innerHTML = box('Deltakerliste', HOS_CLAUDE ? DELTAKERLISTE : '#deltakere', 'Navn, mobilnummer og hcp');
-        visAdminlenke();
       }
     </script>
   </body>
