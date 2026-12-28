@@ -31,6 +31,7 @@
         --k: light-dark(#141f1a, #f1f6f2);
         --m: light-dark(#56625c, #b4c4bb);
         --p: light-dark(#f5f8f5, #143a3c);
+        --feil: light-dark(#a11d1d, #ffb4a8);
         --tekst: 'Be Vietnam Pro', system-ui, sans-serif;
         --kort: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
         --over: env(safe-area-inset-top, 0px);
@@ -68,6 +69,13 @@
         border: 0;
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
+      }
+      summary {
+        list-style: none;
+        cursor: pointer;
+      }
+      summary::-webkit-details-marker {
+        display: none;
       }
       [hidden] {
         display: none !important;
@@ -1051,47 +1059,42 @@
       li .box {
         margin-top: 8px;
       }
-      /* Greit å vite: folder seg ut i boksen */
-      .vite {
+      /* Lenkeboks som folder ut innholdet: Greit å vite og adminsiden */
+      .fold {
         margin-top: 8px;
         border-radius: 12px;
         background: var(--p);
         color: var(--k);
         font-family: var(--kort);
       }
-      .vite summary.box {
+      .fold summary.box {
         margin: 0;
-        list-style: none;
-        cursor: pointer;
       }
-      .vite summary::-webkit-details-marker {
-        display: none;
-      }
-      .vite[open] summary svg {
+      .fold[open] summary svg {
         transform: rotate(180deg);
       }
-      .vite dl,
-      .mat .vite dl {
+      .fold dl,
+      .mat .fold dl {
         display: block;
         margin: 0;
         padding: 0 10px 12px;
         background: none;
       }
-      .vite dl div,
-      .mat .vite dl div {
+      .fold dl div,
+      .mat .fold dl div {
         display: block;
         padding: 6px 0 0;
         border: 0;
       }
-      .vite dt,
-      .mat .vite dt {
+      .fold dt,
+      .mat .fold dt {
         margin: 0;
         color: var(--k);
         font-size: 14px;
         font-weight: 600;
       }
-      .vite dd,
-      .mat .vite dd {
+      .fold dd,
+      .mat .fold dd {
         margin: 0;
         color: var(--m);
         font-size: 14px;
@@ -1222,11 +1225,6 @@
       #slag summary {
         margin: 0 -14px;
         padding: 14px;
-        list-style: none;
-        cursor: pointer;
-      }
-      #slag summary::-webkit-details-marker {
-        display: none;
       }
       #slag [open] svg {
         transform: rotate(180deg);
@@ -1268,13 +1266,13 @@
       .slagfelt .feil {
         grid-column: 1/-1;
         margin: 0 !important;
-        color: light-dark(#a11d1d, #ffb4a8);
+        color: var(--feil);
         font-weight: 600;
         white-space: normal;
       }
       :is(#slag, #folk) [aria-invalid='true'] {
         border-color: currentColor;
-        color: light-dark(#a11d1d, #ffb4a8);
+        color: var(--feil);
       }
       #slag p {
         margin: 10px 0;
@@ -1345,11 +1343,6 @@
         padding: 6px 0;
         font-weight: 600;
         line-height: 1.3;
-        list-style: none;
-        cursor: pointer;
-      }
-      #folk summary::-webkit-details-marker {
-        display: none;
       }
       #folk svg {
         flex: none;
@@ -1408,10 +1401,10 @@
         font-weight: 600;
         text-align: right;
       }
-      #logg details:not(.vite) {
+      #logg details:not(.fold) {
         display: contents;
       }
-      #logg .vite {
+      #logg .fold {
         overflow: hidden;
         margin: 0;
       }
@@ -1432,11 +1425,6 @@
         margin: 0 14px 14px;
         display: grid;
         place-items: center;
-        list-style: none;
-        cursor: pointer;
-      }
-      #logg summary::-webkit-details-marker {
-        display: none;
       }
       /* Deltakerne legges til, endres og slettes her. Bare den som har koden, får knappene */
       .knapp {
@@ -1462,7 +1450,7 @@
         width: min(100% - 32px, 420px);
         height: fit-content;
         max-height: calc(100% - 80px);
-        margin: calc(env(safe-area-inset-top) + 24px) auto auto; /* øverst, så tastaturet ikke dekker feltene */
+        margin: calc(var(--over) + 24px) auto auto; /* øverst, så tastaturet ikke dekker feltene */
         padding: 20px;
         border: 0;
         border-radius: 18px;
@@ -1482,7 +1470,7 @@
         line-height: 1.45;
       }
       #rediger [role='alert'] {
-        color: light-dark(#a11d1d, #ffb4a8);
+        color: var(--feil);
         font-weight: 600;
       }
       #rediger [role='alert']:empty {
@@ -1518,7 +1506,7 @@
         color: light-dark(#fff, #101a3a);
       }
       #rediger .fare {
-        color: light-dark(#a11d1d, #ffb4a8);
+        color: var(--feil);
       }
       #rediger .hel {
         grid-column: 1/-1;
@@ -1693,11 +1681,6 @@
         font-weight: 600;
         text-decoration: underline;
         text-underline-offset: 3px;
-        cursor: pointer;
-        list-style: none;
-      }
-      #valuta summary::-webkit-details-marker {
-        display: none;
       }
       #valuta details .kalk {
         margin-top: 8px;
@@ -1792,7 +1775,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798459400';
+        const VERSJON = '1798459931';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2284,9 +2267,12 @@
             ],
           ],
         ];
+        const antallAv = (n, en, flere) => `${n} ${n === 1 ? en : flere}`;
+        // 47 og åtte siffer, delt opp så det er lett å lese
+        const pentNr = (nr) => nr.replace(/^47(\d{3})(\d\d)(\d{3})$/, '$1 $2 $3');
         // Boks som ser ut som en lenkeboks, og folder ut innholdet
         const foldeboks = (tittel, hint, innhold) =>
-          `<details class="vite"><summary class="box"><span><b>${tittel}</b><small>${hint}</small></span>${svg(IKON.ned)}</summary>${innhold}</details>`;
+          `<details class="fold"><summary class="box"><span><b>${tittel}</b><small>${hint}</small></span>${svg(IKON.ned)}</summary>${innhold}</details>`;
         // «Greit å vite» om en restaurant: [navn, tekst]
         const vite = (l) => {
           const navn = l.map(([n], i) => (i ? n.toLowerCase() : n)),
@@ -2647,15 +2633,12 @@
           meld('Sjekker …');
           try {
             const oppslag = await hent('spillere/47' + nr);
-            let sti = oppslag?.fields.slag?.stringValue; // står her bare til koden er tatt i bruk
-            if (oppslag && !sti) {
-              if (!kode) {
-                meld('');
-                return +oppslag.fields.kode.integerValue;
-              }
-              sti = (await hent(await kodesti('47' + nr, kode)))?.fields.slag.stringValue;
-              if (!sti) return meld('Beklager, ingen adgang.\nKoden er feil.');
+            if (oppslag && !kode) {
+              meld('');
+              return +oppslag.fields.kode.integerValue;
             }
+            const sti = oppslag && (await hent(await kodesti('47' + nr, kode)))?.fields.slag.stringValue;
+            if (oppslag && !sti) return meld('Beklager, ingen adgang.\nKoden er feil.');
             const funnet = sti && (await hentSpiller(sti));
             if (funnet) {
               settJeg(funnet);
@@ -2786,27 +2769,17 @@
         const skrivSlag = async (sti, tall, foer) => {
           const admin = !!nokkel();
           if (!admin && !les('eb28-laas')) lagre('eb28-laas', tilfeldig(16));
-          const send = (...w) =>
-              admin
-                ? lagreMedNokkel(nokkel(), [slagendring(sti, tall), ...w])
-                : lagreMed(laas(sti), les('eb28-laas'), [slagendring(sti, tall), ...w]),
-            endret = Object.entries(tall).flatMap(([dag, r]) =>
-              Object.entries(r)
-                .map(([f, v]) => [dag, f, foer.runder[dag]?.[f] ?? '', v])
-                .filter(([, , fra, til]) => fra !== til),
-            );
-          if (!endret.length) return send();
+          const endret = Object.entries(tall).flatMap(([dag, r]) =>
+            Object.entries(r)
+              .map(([f, v]) => [dag, f, foer.runder[dag]?.[f] ?? '', v])
+              .filter(([, , fra, til]) => fra !== til),
+          );
           const etter = { ...foer.runder };
           for (const [dag, r] of Object.entries(tall)) etter[dag] = { ...etter[dag], ...r };
           const [fra, til] = [listehcp(foer, foer.runder), listehcp(foer, etter)];
           if (fra !== til) endret.push(['liste', 'hcp', fra, til]);
-          try {
-            await send(endringslogg(sti, admin, endret));
-          } catch (e) {
-            // Slagene er viktigere enn loggen, så avviser databasen loggen, lagres de uten
-            if (e.status !== 403) throw e;
-            await send();
-          }
+          const writes = [slagendring(sti, tall), ...(endret.length ? [endringslogg(sti, admin, endret)] : [])];
+          return admin ? lagreMedNokkel(nokkel(), writes) : lagreMed(laas(sti), les('eb28-laas'), writes);
         };
         const fjernUsendt = (dag, f) => {
           delete usendt[dag][f];
@@ -2980,11 +2953,11 @@
               : `<div>${navn}<b>${esc(v) || '–'}</b></div>`;
           }).join('');
         };
-        const pentNr = (mobil) => mobil && '+' + mobil.replace(/^47(\d{3})(\d\d)(\d{3})$/, '47 $1 $2 $3'),
-          undertekst = ({ hcp, mobil }) => [hcp && 'hcp ' + hcp, pentNr(mobil) || 'Mobil mangler'].filter(Boolean).join(' · ');
+        const undertekst = ({ hcp, mobil }) =>
+          [hcp && 'hcp ' + hcp, mobil ? '+47 ' + pentNr(mobil) : 'Mobil mangler'].filter(Boolean).join(' · ');
         const deltakerrad = (x) => {
           const { sti, navn, mobil } = x,
-            nr = pentNr(mobil);
+            nr = mobil && '+47 ' + pentNr(mobil);
           return (
             '<article>' +
             (nr ? `<a href="tel:+${esc(mobil)}" aria-label="Ring ${esc(navn)}, ${esc(nr)}">${svg(IKON.telefon)}</a>` : '') +
@@ -3009,8 +2982,8 @@
             : erOttar()
               ? '<button type="button" class="knapp" data-endre="">Rediger deltakere</button>'
               : '';
-        // Registreringskoden, som bare kan hentes med nøkkelen. Tom til den er tatt i bruk
-        const hentKode = async () => (await valgfri('oppsett'))?.kode?.verdi || '';
+        // Registreringskoden, som bare kan hentes med nøkkelen.
+        const hentKode = async () => (await hentLogg('oppsett')).kode.verdi;
         // Lagrer én deltaker, eller sletter når ny er null. Nummeret slås opp under spillere, så det må alltid følge med
         const lagreDeltaker = async (sti, ny) => {
           const alle = await hentAlle(),
@@ -3022,8 +2995,7 @@
           const writes = [],
             kode = await hentKode();
           if (for_?.mobil && for_.mobil !== mobil) {
-            writes.push({ delete: `${ROT}spillere/${for_.mobil}` });
-            if (kode) writes.push({ delete: ROT + (await kodesti(for_.mobil, kode)) });
+            writes.push({ delete: `${ROT}spillere/${for_.mobil}` }, { delete: ROT + (await kodesti(for_.mobil, kode)) });
           }
           if (!ny) writes.push({ delete: ROT + sti }, { delete: ROT + laas(sti) });
           else {
@@ -3043,14 +3015,10 @@
               currentDocument: { exists: !!for_ },
             });
             if (mobil) {
-              const slag = { slag: tekst(sti) };
-              writes.push({
-                update: {
-                  name: `${ROT}spillere/${mobil}`,
-                  fields: kode ? { kode: { integerValue: String(rensKode(kode).length) } } : slag,
-                },
-              });
-              if (kode) writes.push({ update: { name: ROT + (await kodesti(mobil, kode)), fields: slag } });
+              writes.push(
+                { update: { name: `${ROT}spillere/${mobil}`, fields: { kode: { integerValue: String(rensKode(kode).length) } } } },
+                { update: { name: ROT + (await kodesti(mobil, kode)), fields: { slag: tekst(sti) } } },
+              );
             }
           }
           await lagreMedNokkel(nokkel(), writes);
@@ -3114,7 +3082,7 @@
           const n = Object.values(redigerer.runder).filter((r) => Object.values(r).some(Boolean)).length;
           skjema(
             `Slette ${esc(redigerer.navn)}?`,
-            `<p>${n ? `${n} ${n === 1 ? 'runde med slag' : 'runder med slag'} slettes også, og forsvinner fra leaderboarden. ` : ''}Dette kan ikke angres.</p>`,
+            `<p>${n ? `${antallAv(n, 'runde', 'runder')} med slag slettes også, og forsvinner fra leaderboarden. ` : ''}Dette kan ikke angres.</p>`,
             AVBRYT + '<button type="button" class="knapp fare" data-valg="ja">Ja, slett</button>',
           );
         };
@@ -3261,11 +3229,6 @@
               ]),
           );
         };
-        // Tom når reglene i databasen ikke er lagt inn ennå
-        const valgfri = (sti) =>
-          hentLogg(sti).catch((e) => {
-            if (e.status !== 403) throw e;
-          });
         const tidspunkt = (d) =>
           d.toLocaleDateString('nb-NO', {
             day: 'numeric',
@@ -3274,34 +3237,29 @@
           }) +
           ' kl. ' +
           klokke(d.getHours() * 60 + d.getMinutes());
-        const ganger = (n) => `${n} ${n === 1 ? 'gang' : 'ganger'}`,
-          loggkort = (navn, rader) =>
-            `<article><h3>${navn}</h3><dl>${rader
-              .filter(Boolean)
-              .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
-              .join('')}</dl></article>`;
+        const loggkort = (navn, rader) =>
+          `<article><h3>${navn}</h3><dl>${rader
+            .filter(Boolean)
+            .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
+            .join('')}</dl></article>`;
         const loggrad = (x, l) => {
           const n = Object.values(x.runder).filter((r) => r.brutto).length;
           return loggkort(esc(x.navn), [
             ['Registrert', l ? (l.reg ? tidspunkt(l.reg) : 'Før loggen startet') : 'Ikke ennå'],
             l && ['Sist inne', tidspunkt(l.sist)],
-            l && ['Åpnet appen', ganger(l.antall)],
+            l && ['Åpnet appen', antallAv(l.antall, 'gang', 'ganger')],
             (l || n) && ['Runder ført', `${n} av ${Object.keys(RUNDER).length}`],
             l?.slag && ['Sist ført', tidspunkt(l.slag)],
           ]);
         };
-        // Del av loggen som er lukket fra start. antall mangler når reglene i databasen ikke er lagt inn
+        // Del av loggen som er lukket fra start.
         const loggboks = (tittel, antall, sist, innhold, tom) =>
-          foldeboks(
-            tittel,
-            !antall ? 'Ikke slått på ennå' : sist ? `${antall}, sist ${tidspunkt(sist)}` : 'Ingen ennå',
-            innhold || `<p>${antall ? tom : 'Lim inn de nye reglene i databasen først.'}</p>`,
-          );
+          foldeboks(tittel, sist ? `${antall}, sist ${tidspunkt(sist)}` : 'Ingen ennå', innhold || `<p>${tom}</p>`);
         // Endringer av hcp og slag, nyeste først. De 20 siste vises, resten kan foldes ut
         const endringer = (logg, alle) => {
           const navn = (id) => esc(alle.find((x) => x.sti.endsWith('/' + id))?.navn || 'Slettet deltaker'),
             ottar = alle.find((x) => /^Ottar\b/.test(x.navn))?.navn || 'Ottar',
-            sortert = Object.values(logg || {}).sort((a, b) => b.tid - a.tid),
+            sortert = Object.values(logg).sort((a, b) => b.tid - a.tid),
             sist = sortert[0]?.tid,
             l = sortert.map((e) =>
               loggkort(navn(e.spiller), [
@@ -3316,7 +3274,7 @@
           const eldre = l.slice(20);
           return loggboks(
             'Endringer av hcp og slag',
-            logg && `${l.length} ${l.length === 1 ? 'endring' : 'endringer'}`,
+            antallAv(l.length, 'endring', 'endringer'),
             sist,
             l.slice(0, 20).join('') +
               (eldre.length ? `<details><summary class="knapp">Vis ${eldre.length} eldre</summary>${eldre.join('')}</details>` : ''),
@@ -3325,18 +3283,18 @@
         };
         // Numre som ble skrevet inn uten å stå på listen, siste forsøk først. Numre som er lagt til siden, tas ikke med
         const feilnumre = (forsok, alle) => {
-          const l = Object.entries(forsok || {})
+          const l = Object.entries(forsok)
             .filter(([nr]) => !alle.some((x) => x.mobil === nr))
             .sort(([, a], [, b]) => b.sist - a.sist);
           return loggboks(
             'Feil mobilnummer',
-            forsok && `${l.length} ${l.length === 1 ? 'nummer' : 'numre'}`,
+            antallAv(l.length, 'nummer', 'numre'),
             l[0]?.[1].sist,
             l
               .map(([nr, f]) =>
-                loggkort(esc(nr.replace(/^47(\d{3})(\d\d)(\d{3})$/, '$1 $2 $3')), [
+                loggkort(esc(pentNr(nr)), [
                   ['Sist prøvd', tidspunkt(f.sist)],
-                  ['Prøvd', ganger(f.antall)],
+                  ['Prøvd', antallAv(f.antall, 'gang', 'ganger')],
                 ]),
               )
               .join(''),
@@ -3353,8 +3311,8 @@
             const [alle, logg, endret, forsok] = await Promise.all([
                 hentAlle(),
                 hentLogg(LOGG()),
-                valgfri(LOGG().replace('spillere', 'endringer')),
-                valgfri('forsok'),
+                hentLogg(LOGG().replace('spillere', 'endringer')),
+                hentLogg('forsok'),
               ]),
               for_ = (x) => logg[x.sti.split('/').pop()],
               rader = alle.sort(
@@ -3373,11 +3331,7 @@
                 feilnumre(forsok, alle),
             );
           } catch (e) {
-            vis(
-              e.status === 403
-                ? 'Loggen er ikke slått på ennå. Lim inn de nye reglene i databasen først.'
-                : 'Fikk ikke hentet loggen. Sjekk nettet.',
-            );
+            vis(e.status === 403 ? 'Koden din virker ikke lenger.' : 'Fikk ikke hentet loggen. Sjekk nettet.');
           }
         };
         const adminside = () => {
