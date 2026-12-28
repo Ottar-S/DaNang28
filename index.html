@@ -1368,6 +1368,21 @@
         font-weight: 600;
         text-align: right;
       }
+      #logg details {
+        display: contents;
+      }
+      #logg details article {
+        margin-top: 8px;
+      }
+      #logg summary {
+        display: grid;
+        place-items: center;
+        list-style: none;
+        cursor: pointer;
+      }
+      #logg summary::-webkit-details-marker {
+        display: none;
+      }
       /* Deltakerne legges til, endres og slettes her. Bare den som har koden, får knappene */
       .knapp {
         min-height: 48px;
@@ -1778,8 +1793,20 @@
         <p id="stengt" hidden>Appen er stengt for øyeblikket.</p>
         <form id="innsjekk" novalidate>
           <button type="button" class="ned" aria-label="Lukk"></button>
-          <p>Skriv inn mobilnummeret ditt,<br />så skal jeg sjekke om du er på listen:</p>
-          <input type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="8 siffer" />
+          <p id="ledetekst"></p>
+          <input id="mobilnr" type="tel" autocomplete="tel" aria-label="Mobilnummeret ditt" placeholder="8 siffer" />
+          <input
+            id="regkode"
+            type="text"
+            autocomplete="off"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="done"
+            aria-label="Registreringskoden"
+            placeholder="Kode"
+            hidden
+          />
           <p role="status"></p>
         </form>
       </dialog>
@@ -2350,6 +2377,7 @@
           navn: d.fields.navn.stringValue,
           hcp: d.fields.hcp?.stringValue || '',
           mobil: d.fields.mobil?.stringValue || '',
+          nyReg: d.fields.nyReg?.stringValue || '', // endres denne, må spilleren registrere seg på nytt
           plass: +(d.fields.plass?.integerValue ?? 99),
           runder: Object.fromEntries(
             Object.entries(d.fields.runder?.mapValue.fields || {}).map(([dag, r]) => [
@@ -2396,19 +2424,37 @@
             .replace(/\D/g, '')
             .replace(/^(00)?47(?=[49]\d{6,7}$)/, '')
             .slice(0, 8);
-        // Registrering: mobilnummeret slås opp i databasen. meld viser hvordan det går, og er tom når det er i orden. igjen er true når det ikke lot seg sjekke
-        const registrer = async (nr, meld) => {
+        const sha256 = async (t) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))),
+          // Registreringskoden er lik for alle. Store og små bokstaver og mellomrom teller ikke
+          rensKode = (t) => t.toLowerCase().replace(/\s/g, ''),
+          // Dokumentet som finnes bare når både nummer og kode er riktig. Koden selv står ikke i appen
+          kodesti = async (nr, kode) =>
+            `spillere/${nr}/kode/` +
+            Array.from((await sha256(`${rensKode(kode)}:${nr}`)).slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join('');
+        // Registrering: mobilnummeret slås opp i databasen, og så nummeret og koden sammen. meld viser hvordan det går, og er tom når det er i orden.
+        // igjen er true når det ikke lot seg sjekke. Gir lengden på koden når nummeret er på listen og koden mangler
+        const registrer = async (nr, meld, kode) => {
           meld('Sjekker …');
           try {
-            const oppslag = await hent('spillere/47' + nr),
-              funnet = oppslag && (await hentSpiller(oppslag.fields.slag.stringValue));
+            const oppslag = await hent('spillere/47' + nr);
+            let sti = oppslag?.fields.slag?.stringValue; // står her bare til koden er tatt i bruk
+            if (oppslag && !sti) {
+              if (!kode) {
+                meld('');
+                return +oppslag.fields.kode.integerValue;
+              }
+              sti = (await hent(await kodesti('47' + nr, kode)))?.fields.slag.stringValue;
+              if (!sti) return meld('Beklager, ingen adgang.\nKoden er feil.');
+            }
+            const funnet = sti && (await hentSpiller(sti));
             if (funnet) {
               settJeg(funnet);
+              lagre('eb28-nyreg', funnet.nyReg);
               loggfor('reg', 'antall');
             } else tell('forsok/47' + nr, ['sist'], 1).catch(() => {}); // vises på adminsiden
             meld(funnet ? '' : 'Beklager, ingen adgang.\nNummeret ditt er ikke listet.');
           } catch {
-            meld('Fikk ikke sjekket nummeret. Sjekk nettet.', true);
+            meld('Fikk ikke sjekket det. Sjekk nettet.', true);
           }
         };
         // Føringen ligger bak en lenke. Står noe på vent eller har gått galt, sier lenken fra, også når den er lukket
@@ -2514,11 +2560,35 @@
           updateMask: { fieldPaths: Object.entries(tall).flatMap(([dag, r]) => Object.keys(r).map((f) => `runder.\`${dag}\`.${f}`)) },
           currentDocument: { exists: true },
         });
-        const skrivSlag = async (sti, tall) => {
-          const w = slagendring(sti, tall);
-          if (nokkel()) return lagreMedNokkel(nokkel(), [w]);
-          if (!les('eb28-laas')) lagre('eb28-laas', tilfeldig(16));
-          await lagreMed(laas(sti), les('eb28-laas'), [w]);
+        // Lagrer slag, og logger i samme lagring hva som ble endret. foer er rundene slik de sto i databasen
+        const skrivSlag = async (sti, tall, foer) => {
+          const admin = !!nokkel();
+          if (!admin && !les('eb28-laas')) lagre('eb28-laas', tilfeldig(16));
+          const send = (...w) =>
+              admin
+                ? lagreMedNokkel(nokkel(), [slagendring(sti, tall), ...w])
+                : lagreMed(laas(sti), les('eb28-laas'), [slagendring(sti, tall), ...w]),
+            endret = Object.entries(tall).flatMap(([dag, r]) =>
+              Object.entries(r)
+                .map(([f, v]) => [dag, f, foer[dag]?.[f] ?? '', v])
+                .filter(([, , fra, til]) => fra !== til),
+            );
+          if (!endret.length) return send();
+          const [, tur, , spiller] = sti.split('/');
+          try {
+            await send({
+              update: {
+                name: `${ROT}logg/${tur}/endringer/${tilfeldig(10)}`,
+                fields: { spiller: tekst(spiller), admin: { booleanValue: admin }, tall: tekst(JSON.stringify(endret)) },
+              },
+              updateTransforms: [{ fieldPath: 'tid', setToServerValue: 'REQUEST_TIME' }],
+              currentDocument: { exists: false },
+            });
+          } catch (e) {
+            // Slagene er viktigere enn loggen, så avviser databasen loggen, lagres de uten
+            if (e.status !== 403) throw e;
+            await send();
+          }
         };
         const fjernUsendt = (dag, f) => {
           delete usendt[dag][f];
@@ -2552,7 +2622,7 @@
             const pakke = structuredClone(usendt),
               felter = Object.entries(pakke).flatMap(([dag, r]) => Object.keys(r).map((f) => [dag, f]));
             if (jeg?.sti !== sti || !felter.length) throw 0;
-            await skrivSlag(sti, pakke);
+            await skrivSlag(sti, pakke, jeg.runder);
             if (jeg?.sti === sti) loggfor('slag');
             const lagret = await hent(sti);
             if (!lagret) throw { status: 404 };
@@ -2617,12 +2687,13 @@
           hentSpiller(jeg.sti).then(
             (s) => {
               if (Object.keys(usendt).length || sender) return;
-              settJeg(s);
-              if (s) {
+              const maaNy = s && s.nyReg !== (les('eb28-nyreg') || '');
+              settJeg(maaNy ? null : s);
+              if (jeg) {
                 tegnSlag();
                 return hentAlle();
               }
-              // Slettet fra deltakerlisten
+              // Slettet fra deltakerlisten, eller må registrere seg på nytt
               lagre('eb28-tavle', null);
               tegnSide();
               if (!$('#splash').open) $('#splash').dispatchEvent(new Event('bytt'));
@@ -2641,7 +2712,7 @@
           [
             'Føre slag',
             [
-              'Skriv inn mobilnummeret ditt første gang du åpner appen, så husker mobilen deg. Åpne Golf, velg dagen og trykk på «Før hcp og slag».',
+              'Skriv inn mobilnummeret ditt og koden du har fått første gang du åpner appen, så husker mobilen deg. Åpne Golf, velg dagen og trykk på «Før hcp og slag».',
               'Før inn hcp, tildelte slag og brutto slag etter runden. Du fører bare dine egne slag.',
               'Runden teller når både brutto slag og tildelte slag er ført.',
             ],
@@ -2666,6 +2737,7 @@
             'Logging',
             [
               'Appen lagrer når du registrerer deg, når du sist var inne, hvor mange ganger du har åpnet den og når du sist førte slag.',
+              'Når slag føres eller endres, lagres hvem som gjorde det, hva som ble endret og når.',
               'Skriver noen inn et mobilnummer som ikke står på listen, lagres nummeret, tidspunktet og antall forsøk.',
               'Bare Ottar kan se dette.',
             ],
@@ -2714,6 +2786,8 @@
             : erOttar()
               ? '<button type="button" class="knapp" data-endre="">Rediger deltakere</button>'
               : '';
+        // Registreringskoden, som bare kan hentes med nøkkelen. Tom til den er tatt i bruk
+        const hentKode = async () => (await valgfri('oppsett'))?.kode?.verdi || '';
         // Lagrer én deltaker, eller sletter når ny er null. Nummeret slås opp under spillere, så det må alltid følge med
         const lagreDeltaker = async (sti, ny) => {
           const alle = await hentAlle(),
@@ -2722,8 +2796,12 @@
           const mobil = ny?.mobil ? '47' + ny.mobil : '',
             opptatt = mobil && alle.find((x) => x.mobil === mobil && x.sti !== sti);
           if (opptatt) throw `Nummeret står allerede på ${opptatt.navn}.`;
-          const writes = [];
-          if (for_?.mobil && for_.mobil !== mobil) writes.push({ delete: `${ROT}spillere/${for_.mobil}` });
+          const writes = [],
+            kode = await hentKode();
+          if (for_?.mobil && for_.mobil !== mobil) {
+            writes.push({ delete: `${ROT}spillere/${for_.mobil}` });
+            if (kode) writes.push({ delete: ROT + (await kodesti(for_.mobil, kode)) });
+          }
           if (!ny) writes.push({ delete: ROT + sti }, { delete: ROT + laas(sti) });
           else {
             const fields = { navn: tekst(ny.navn), hcp: tekst(ny.hcp), mobil: tekst(mobil) };
@@ -2736,7 +2814,16 @@
               updateMask: { fieldPaths: Object.keys(fields) },
               currentDocument: { exists: !!for_ },
             });
-            if (mobil) writes.push({ update: { name: `${ROT}spillere/${mobil}`, fields: { slag: tekst(sti) } } });
+            if (mobil) {
+              const slag = { slag: tekst(sti) };
+              writes.push({
+                update: {
+                  name: `${ROT}spillere/${mobil}`,
+                  fields: kode ? { kode: { integerValue: String(rensKode(kode).length) } } : slag,
+                },
+              });
+              if (kode) writes.push({ update: { name: ROT + (await kodesti(mobil, kode)), fields: slag } });
+            }
           }
           await lagreMedNokkel(nokkel(), writes);
           if (!ny) lagreMedNokkel(nokkel(), [{ delete: `${ROT}${LOGG()}/${sti.split('/').pop()}` }]).catch(() => {});
@@ -2749,7 +2836,7 @@
             status = (t) => $('#folkstatus') && ($('#folkstatus').textContent = t);
           status('Lagrer …');
           try {
-            await lagreMedNokkel(nokkel(), [slagendring(sti, { [dag]: { [f]: v } })]);
+            await skrivSlag(sti, { [dag]: { [f]: v } }, (await hentSpiller(sti))?.runder || {});
             status(`Lagret for ${navn}.`);
             hentAlle().then(tegnFolk, () => {});
           } catch (e) {
@@ -2911,8 +2998,14 @@
         // og det sendes som grensen for hvor mange rader som hentes
         const visAdminlenke = () =>
           ($('#admin').innerHTML = !HOS_CLAUDE && erOttar() ? box('Admin', '#admin', 'Hvem som har registrert seg, og aktivitet') : '');
+        const verdi = (f) =>
+          f.timestampValue
+            ? new Date(f.timestampValue)
+            : f.integerValue !== undefined
+              ? +f.integerValue
+              : (f.stringValue ?? f.booleanValue);
         const hentLogg = async (sti) => {
-          const b = new DataView(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('logg' + nokkel()))),
+          const b = new DataView((await sha256('logg' + nokkel())).buffer),
             deler = sti.split('/'),
             collectionId = deler.pop(),
             s = await fetch(`${[BASE.slice(0, -1), ...deler].join('/')}:runQuery`, {
@@ -2923,15 +3016,17 @@
           return Object.fromEntries(
             (await s.json())
               .filter((x) => x.document)
-              .map(({ document: { name, fields: f } }) => [
+              .map(({ document: { name, fields } }) => [
                 name.split('/').pop(),
-                {
-                  antall: +f.antall.integerValue,
-                  ...Object.fromEntries(['reg', 'sist', 'slag'].map((k) => [k, f[k] && new Date(f[k].timestampValue)])),
-                },
+                Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, verdi(f)])),
               ]),
           );
         };
+        // Tom når reglene i databasen ikke er lagt inn ennå
+        const valgfri = (sti) =>
+          hentLogg(sti).catch((e) => {
+            if (e.status !== 403) throw e;
+          });
         const tidspunkt = (d) =>
           d.toLocaleDateString('nb-NO', {
             day: 'numeric',
@@ -2956,6 +3051,35 @@
             l?.slag && ['Sist ført', tidspunkt(l.slag)],
           ]);
         };
+        // Endringer av slag, nyeste først. De 20 siste vises, resten kan foldes ut
+        const IKKE_PAA = '<p>Ikke slått på ennå. Lim inn de nye reglene i databasen først.</p>';
+        const endringer = (logg, alle) => {
+          const navn = (id) => esc(alle.find((x) => x.sti.endsWith('/' + id))?.navn || 'Slettet deltaker'),
+            ottar = alle.find((x) => /^Ottar\b/.test(x.navn))?.navn || 'Ottar',
+            l = Object.values(logg || {})
+              .sort((a, b) => b.tid - a.tid)
+              .map((e) =>
+                loggkort(navn(e.spiller), [
+                  ...JSON.parse(e.tall).map(([dag, f, fra, til]) => [
+                    `${SLAGFELT.find(([k]) => k === f)?.[1] || esc(f)}, ${esc(dag)}. mars`,
+                    `${esc(fra) || 'tomt'} → ${esc(til) || 'tomt'}`,
+                  ]),
+                  ['Endret av', e.admin ? esc(ottar) : navn(e.spiller)],
+                  ['Når', tidspunkt(e.tid)],
+                ]),
+              );
+          return (
+            '<h2 class="omr">Endringer av slag</h2>' +
+            (!logg
+              ? IKKE_PAA
+              : !l.length
+                ? '<p>Ingen slag er ført eller endret ennå.</p>'
+                : l.slice(0, 20).join('') +
+                  (l.length > 20
+                    ? `<details><summary class="knapp">Vis ${l.length - 20} eldre</summary>${l.slice(20).join('')}</details>`
+                    : ''))
+          );
+        };
         // Numre som ble skrevet inn uten å stå på listen, siste forsøk først. Numre som er lagt til siden, tas ikke med
         const feilnumre = (forsok, alle) => {
           const l = Object.entries(forsok || {})
@@ -2972,7 +3096,9 @@
                     ]),
                   )
                   .join('')
-              : `<p>${forsok ? 'Ingen har prøvd et nummer som ikke står på listen.' : 'Ikke slått på ennå. Lim inn de nye reglene i databasen først.'}</p>`)
+              : forsok
+                ? '<p>Ingen har prøvd et nummer som ikke står på listen.</p>'
+                : IKKE_PAA)
           );
         };
         const tegnLogg = async () => {
@@ -2982,12 +3108,11 @@
             $('#logg').innerHTML = rader;
           };
           try {
-            const [alle, logg, forsok] = await Promise.all([
+            const [alle, logg, endret, forsok] = await Promise.all([
                 hentAlle(),
                 hentLogg(LOGG()),
-                hentLogg('forsok').catch((e) => {
-                  if (e.status !== 403) throw e;
-                }),
+                valgfri(LOGG().replace('spillere', 'endringer')),
+                valgfri('forsok'),
               ]),
               for_ = (x) => logg[x.sti.split('/').pop()],
               rader = alle.sort(
@@ -2996,7 +3121,7 @@
               );
             vis(
               `${alle.filter(for_).length} av ${alle.length} er registrert. De som registrerte seg før loggen startet, kommer med når de åpner appen igjen.`,
-              rader.map((x) => loggrad(x, for_(x))).join('') + feilnumre(forsok, alle),
+              rader.map((x) => loggrad(x, for_(x))).join('') + endringer(endret, alle) + feilnumre(forsok, alle),
             );
           } catch (e) {
             vis(
@@ -3381,12 +3506,23 @@
                 '</li>'
               : '';
           };
+          // Først mobilnummeret, så koden. lengde er antall tegn i koden, eller 0 når det er nummeret som skal skrives inn
+          let lengde = 0;
+          const visSteg = (n) => {
+            lengde = n;
+            $('#mobilnr').hidden = !!n;
+            $('#regkode').hidden = !n;
+            $('#ledetekst').innerHTML = n
+              ? 'Du er på listen.<br />Skriv inn koden du har fått:'
+              : 'Skriv inn mobilnummeret ditt,<br />så skal jeg sjekke om du er på listen:';
+          };
           const visNummer = () => {
             lukkSnart(6500);
             s.classList.add('nr');
             $('#innsjekk').reset();
-            $('#innsjekk input').dataset.sist = '';
+            $('#mobilnr').dataset.sist = '';
             $('#innsjekk [role=status]').textContent = '';
+            visSteg(0);
           };
           // Tastaturet legger seg over siden, så innholdet løftes tilsvarende
           const tastatur = () => {
@@ -3404,34 +3540,51 @@
             clearTimeout(lukkes);
             lukkes = setTimeout(() => (drag?.i || glir ? lukkSnart(500) : s.classList.contains('nr') && skjulNummer()), ms);
           };
-          const sjekkNummer = async () => {
+          const sjekk = async () => {
             clearTimeout(lukkes);
-            const felt = $('#innsjekk input'),
+            const felt = lengde ? $('#regkode') : $('#mobilnr'),
               svar = $('#innsjekk [role=status]'),
-              nr = felt.value;
+              nr = $('#mobilnr').value,
+              skrevet = felt.value,
+              endret = () => felt.value !== skrevet || felt.hidden;
             svar.textContent = '';
             if (!nr) return lukkSnart(6000);
-            if (nr.length < 8) return;
-            await registrer(nr, (t, igjen) => {
-              if (felt.value !== nr) return;
-              svar.textContent = t;
-              if (igjen) svar.insertAdjacentHTML('beforeend', '<button type="button" class="igjen">Prøv igjen</button>');
-            });
-            if (felt.value !== nr) return;
-            if (!jeg) return svar.querySelector('.igjen') || lukkSnart(6000);
+            if (nr.length < 8 || (lengde && !skrevet.trim())) return;
+            const n = await registrer(
+              nr,
+              (t, igjen) => {
+                if (endret()) return;
+                svar.textContent = t;
+                if (igjen) svar.insertAdjacentHTML('beforeend', '<button type="button" class="igjen">Prøv igjen</button>');
+              },
+              lengde ? skrevet : '',
+            );
+            if (endret()) return;
+            if (n) {
+              visSteg(n);
+              return $('#regkode').focus({ preventScroll: true });
+            }
+            if (!jeg) return lengde || svar.querySelector('.igjen') || lukkSnart(6000);
             felt.blur();
             tegnSlag();
             (s.classList.contains('liste') ? skyv : gli)(visStilling);
           };
-          $('#innsjekk').addEventListener('input', (e) => {
+          $('#mobilnr').addEventListener('input', (e) => {
             const nr = nummer(e.target.value);
             if (nr !== e.target.value) e.target.value = nr;
-            if (nr !== e.target.dataset.sist) sjekkNummer();
+            if (nr !== e.target.dataset.sist) sjekk();
             e.target.dataset.sist = nr;
           });
-          $('#innsjekk').addEventListener('submit', (e) => {
+          // Koden sjekkes av seg selv når den er lang nok
+          $('#regkode').addEventListener('input', (e) => {
+            $('#innsjekk [role=status]').textContent = '';
+            if (rensKode(e.target.value).length === lengde) sjekk();
+          });
+          $('#innsjekk').addEventListener('submit', (e) => e.preventDefault());
+          $('#innsjekk').addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' || !e.target.matches('input')) return;
             e.preventDefault();
-            sjekkNummer();
+            sjekk();
           });
           const visStilling = async () => {
             s.classList.remove('nr');
@@ -3525,7 +3678,7 @@
             clearTimeout(lukkes);
             const f = $('#innsjekk'),
               topp = f.getBoundingClientRect().top;
-            f.querySelector('input').blur();
+            document.activeElement?.blur();
             f.style.translate = '';
             await skyv(() => {
               s.classList.remove('nr');
@@ -3568,7 +3721,7 @@
               f.animate({ translate: [`0 ${d.dy}px`, '0 0'] }, { duration: 200, easing: 'ease-out' });
             });
           $('#innsjekk').addEventListener('click', (e) => {
-            if (e.target.className === 'igjen') sjekkNummer();
+            if (e.target.className === 'igjen') sjekk();
             if (e.target.closest('input, .igjen')) e.stopPropagation();
           });
           const videre = () => {
