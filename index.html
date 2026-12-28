@@ -1784,7 +1784,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798454521';
+        const VERSJON = '1798454699';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2052,7 +2052,7 @@
           spillere = () => (antall() ? `${antall()} ${antall() > 1 ? 'spillere' : 'spiller'}` : 'Hele gruppen');
 
         // ---------- Restaurantforslag og Opplevelser ----------
-        // Restaurantforslag (sjekket 24.12.2026). gr = om grupper, bok = boks for booking: [tekst, lenke, undertekst]
+        // Restaurantforslag (sjekket 28.12.2026). vite = punkter under Greit å vite: [navn, tekst]. gr = om grupper, bok = boks for booking: [tekst, lenke, undertekst]
         const MAT = [
           [
             'Ved stranden',
@@ -2068,6 +2068,11 @@
                 tid: '09.00–23.00',
                 bok: ['Bestill bord', 'https://www.myhanhseafood.vn'],
                 tlf: '+84 96 774 86 68',
+                vite: [
+                  ['Pris', 'Rundt 150 000–300 000 dong per person, 60–120 kroner. Hummer og annet fra tankene kan koste mer.'],
+                  ['Bord', 'Bestill på nett eller telefon.'],
+                  ['Åpningstid', 'Nettstedet oppgir både kl. 22 og 23 som stengetid, så sjekk før vi drar sent.'],
+                ],
               },
               {
                 navn: 'Bếp Cuốn',
@@ -2079,6 +2084,14 @@
                 pris: '₫₫',
                 tid: '10.30–21.00',
                 tlf: '+84 702 689 989',
+                vite: [
+                  ['Pris', 'Rundt 150 000–300 000 dong per person, 60–120 kroner.'],
+                  [
+                    'Bord',
+                    'Bestill på telefon, og gjerne velg mat på forhånd når vi er så mange. Det er ofte fullt mellom 18.30 og 20.00.',
+                  ],
+                  ['Transport', 'Om kvelden kan ikke bilen parkere utenfor, men den kan slippe av folk.'],
+                ],
               },
             ],
           ],
@@ -2097,6 +2110,11 @@
                 tid: '17.30–21.30',
                 bok: ['Bestill bord', 'https://www.tablecheck.com/en/si-dining-vietnam/reserve/message'],
                 tlf: '+84 774 464 441',
+                vite: [
+                  ['Pris', 'Rundt 1 million dong per person uten vin, rundt 400 kroner.'],
+                  ['Depositum', '500 000 dong per person, rundt 200 kroner. Det trekkes fra regningen.'],
+                  ['Bord', 'Over 8 personer må bestille på telefon eller WhatsApp.'],
+                ],
               },
               {
                 navn: 'Nén Danang',
@@ -2109,6 +2127,18 @@
                 tid: '17.30–20.45',
                 bok: ['Bestill bord', 'https://www.tablecheck.com/nen-danang-restaurant/reserve'],
                 tlf: '+84 847 148 866',
+                vite: [
+                  [
+                    'Pris',
+                    'Menyene om kvelden koster 2 420 000 dong for 7 retter og 2 975 000 dong for 9, pluss 8 prosent. Det blir rundt 1 000–1 250 kroner uten drikke.',
+                  ],
+                  [
+                    'Depositum',
+                    '500 000 dong per person, rundt 200 kroner. Det trekkes fra regningen, men går tapt hvis vi avbestiller senere enn 24 timer før.',
+                  ],
+                  ['Antrekk', 'Smart casual.'],
+                  ['Mat', 'Si fra om allergier minst fire timer før. Fiskesaus brukes i maten.'],
+                ],
               },
               {
                 navn: 'La Maison 1888',
@@ -2130,7 +2160,7 @@
                   ['Depositum', '1 million dong per person, rundt 400 kroner.'],
                   ['Bord', 'Må avtales med restauranten når vi er så mange.'],
                   ['Antrekk', 'Pent feriantrekk. Menn kan ikke gå i shorts, men jakke trengs ikke.'],
-                  ['Åpent', 'Hver kveld fra 18.30. Siste bestilling er 20.45.'],
+                  ['Åpningstid', 'Hver kveld fra 18.30. Siste bestilling er 20.45.'],
                   ['Lokale', 'Restauranten holder midlertidig til et annet sted på hotellet, så sjekk hvor før vi drar.'],
                 ],
               },
@@ -2151,6 +2181,11 @@
                 tid: '06.30–21.30',
                 bok: ['Bestill bord', 'https://madamelan.vn/dat-cho'],
                 tlf: '+84 905 697 555',
+                vite: [
+                  ['Pris', 'Rundt 200 000–300 000 dong per person, 80–120 kroner.'],
+                  ['Bord', 'Bestill på nett. Skjemaet tar opptil 99 personer.'],
+                  ['Åpningstid', 'Stenger 21.30, så ikke kom for sent.'],
+                ],
               },
               {
                 navn: 'Olivia’s Prime',
@@ -2160,9 +2195,19 @@
                 gr: 'Opptil 10 personer kan bestille på nett. Er dere flere, må dere ringe.',
                 mat: 'Steakhouse',
                 pris: '₫₫₫₫',
-                tid: '11.00–22.00',
+                tid: '11.00–23.00',
                 bok: ['Bestill bord', 'https://oliviasprime.com/make-a-reservation?reservation_location=danang'],
                 tlf: '+84 908 163 352',
+                vite: [
+                  [
+                    'Pris',
+                    'Hovedretter fra 450 000 dong, og biffer stort sett fra 1,2 til 3 millioner. Det er rundt 175–1 200 kroner. 5 prosent servicegebyr kommer i tillegg.',
+                  ],
+                  ['Bord', 'Over 10 personer må ringe. De har et eget rom til 12, så spør om det.'],
+                  ['Depositum', 'Trengs vanligvis ikke, men kan kreves for eget rom.'],
+                  ['Antrekk', 'Smart casual eller penere.'],
+                  ['Åpningstid', 'Siste bestilling er kl. 22.'],
+                ],
               },
             ],
           ],
@@ -2180,6 +2225,11 @@
                 tid: 'Middag fra 17.30',
                 bok: ['Bestill bord', 'https://tastevietnam.asia'],
                 tlf: '+84 235 224 1555',
+                vite: [
+                  ['Pris', 'De fleste rettene koster fra rundt 200 000 dong, 80 kroner.'],
+                  ['Bord', 'Be om balkongbord når vi bestiller.'],
+                  ['Transport', 'Gaten er gågate om kvelden. Bilen stopper rundt 500 meter unna.'],
+                ],
               },
               {
                 navn: 'Hidden Thaiger',
@@ -2193,6 +2243,13 @@
                 tid: '11.00–22.00',
                 bok: ['Bestill bord', 'https://reserve.oddle.me/en_SG/hiddenthaiger'],
                 tlf: '+84 935 299 111',
+                vite: [
+                  ['Pris', 'Retter fra 100 000 dong, rundt 40 kroner. Moms kommer i tillegg.'],
+                  ['Bord', 'Opptil 12 personer kan bestille på nett. Er vi flere, må vi ringe.'],
+                  ['Mat', 'Flere vegetarretter på menyen.'],
+                  ['Lokale', 'Inne med aircondition, eller ute foran og oppe.'],
+                  ['Transport', 'Parkeringsplass rett ved siden av.'],
+                ],
               },
               {
                 navn: 'Lim Dining Room',
@@ -2206,20 +2263,27 @@
                 tid: '10.00–22.00',
                 bok: ['Bestill bord', 'https://reserve.oddle.me/en_SG/limdiningroom'],
                 tlf: '+84 935 299 111',
+                vite: [
+                  [
+                    'Pris',
+                    'Pasta 260 000–320 000 dong, rundt 100–125 kroner. Hovedretter 340 000–1 100 000 dong, rundt 130–425 kroner. Moms kommer i tillegg.',
+                  ],
+                  ['Bord', 'Opptil 16 personer kan bestille på nett.'],
+                  ['Åpningstid', 'Siste matbestilling er 21.30.'],
+                  ['Transport', 'Gaten er gågate om kvelden. Bilen stopper rundt 300 meter unna.'],
+                ],
               },
             ],
           ],
         ];
         // Lenkeboks som folder ut punkter: [navn, tekst]
-        const vite = (l) =>
-          l
-            ? `<details class="vite"><summary class="box"><span><b>Greit å vite</b><small>${l
-                .slice(0, 4)
-                .map(([n], i) => (i ? n.toLowerCase() : n))
-                .join(
-                  ', ',
-                )} og mer</small></span>${svg(IKON.ned)}</summary><dl>${l.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl></details>`
-            : '';
+        const vite = (l) => {
+          const navn = l.map(([n], i) => (i ? n.toLowerCase() : n)),
+            siste = navn.length > 4 ? 'mer' : navn.pop();
+          return `<details class="vite"><summary class="box"><span><b>Greit å vite</b><small>${navn.slice(0, 4).join(', ')} og ${siste}</small></span>${svg(IKON.ned)}</summary><dl>${l
+            .map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`)
+            .join('')}</dl></details>`;
+        };
         const spisested = (m) =>
           kort({
             sted: m.adr,
@@ -2329,11 +2393,12 @@
           [6, 'Si Dining'],
           [7, 'Hidden Thaiger'],
           [9, 'La Maison 1888'],
+          [10, 'Olivia’s Prime'],
         ]) {
           const m = MAT.flatMap(([, l]) => l).find((x) => x.navn === navn);
           PLAN[d].middag = `${navn}\n${m.merke && m.merke + '\n'}\n${m.tekst}\n\nForslag, ikke bestilt\n${m.adr}\nÅpent ${m.tid}`;
           PLAN[d].lenke.middag = [
-            ...(m.vite ? [vite(m.vite)] : []),
+            vite(m.vite),
             ...(m.nett ? [m.bok] : []),
             ['Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf],
             ['Vis rute i kart', rute(navn + ', ' + m.adr)],
