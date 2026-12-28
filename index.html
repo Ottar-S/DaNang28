@@ -1420,23 +1420,24 @@
       #logg details:not(.vite) {
         display: contents;
       }
-      #logg details:not(.vite) article {
-        margin-top: 8px;
-      }
       #logg .vite {
         overflow: hidden;
+        margin: 0;
+      }
+      #logg article + .vite {
         margin-top: 20px;
       }
-      #logg .vite summary {
+      #logg summary.box {
         padding: 12px 14px;
       }
-      #logg .vite > :is(article, p) {
+      #logg .vite :is(article, p) {
         margin: 0;
         padding: 14px;
         border-top: 1px solid var(--line);
         border-radius: 0;
       }
       #logg summary.knapp {
+        margin: 0 14px 14px;
         display: grid;
         place-items: center;
         list-style: none;
@@ -1799,7 +1800,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798459099';
+        const VERSJON = '1798459287';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2291,13 +2292,18 @@
             ],
           ],
         ];
-        // Lenkeboks som folder ut punkter: [navn, tekst]
+        // Boks som ser ut som en lenkeboks, og folder ut innholdet
+        const foldeboks = (tittel, hint, innhold) =>
+          `<details class="vite"><summary class="box"><span><b>${tittel}</b><small>${hint}</small></span>${svg(IKON.ned)}</summary>${innhold}</details>`;
+        // «Greit å vite» om en restaurant: [navn, tekst]
         const vite = (l) => {
           const navn = l.map(([n], i) => (i ? n.toLowerCase() : n)),
             siste = navn.length > 4 ? 'mer' : navn.pop();
-          return `<details class="vite"><summary class="box"><span><b>Greit å vite</b><small>${navn.slice(0, 4).join(', ')} og ${siste}</small></span>${svg(IKON.ned)}</summary><dl>${l
-            .map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`)
-            .join('')}</dl></details>`;
+          return foldeboks(
+            'Greit å vite',
+            `${navn.slice(0, 4).join(', ')} og ${siste}`,
+            `<dl>${l.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
+          );
         };
         const spisested = (m) =>
           kort({
@@ -3292,33 +3298,37 @@
             l?.slag && ['Sist ført', tidspunkt(l.slag)],
           ]);
         };
-        // Endringer av slag, nyeste først. De 20 siste vises, resten kan foldes ut
-        const IKKE_PAA = '<p>Ikke slått på ennå. Lim inn de nye reglene i databasen først.</p>';
+        // Del av loggen som er lukket fra start. antall mangler når reglene i databasen ikke er lagt inn
+        const loggboks = (tittel, antall, sist, innhold, tom) =>
+          foldeboks(
+            tittel,
+            !antall ? 'Ikke slått på ennå' : sist ? `${antall}, sist ${tidspunkt(sist)}` : 'Ingen ennå',
+            innhold || `<p>${antall ? tom : 'Lim inn de nye reglene i databasen først.'}</p>`,
+          );
+        // Endringer av hcp og slag, nyeste først. De 20 siste vises, resten kan foldes ut
         const endringer = (logg, alle) => {
           const navn = (id) => esc(alle.find((x) => x.sti.endsWith('/' + id))?.navn || 'Slettet deltaker'),
             ottar = alle.find((x) => /^Ottar\b/.test(x.navn))?.navn || 'Ottar',
-            l = Object.values(logg || {})
-              .sort((a, b) => b.tid - a.tid)
-              .map((e) =>
-                loggkort(navn(e.spiller), [
-                  ...JSON.parse(e.tall).map(([dag, f, fra, til]) => [
-                    dag === 'liste' ? 'Hcp i deltakerlisten' : `${SLAGFELT.find(([k]) => k === f)?.[1] || esc(f)}, ${esc(dag)}. mars`,
-                    `${esc(fra) || 'tomt'} → ${esc(til) || 'tomt'}`,
-                  ]),
-                  ['Endret av', e.admin ? esc(ottar) : navn(e.spiller)],
-                  ['Når', tidspunkt(e.tid)],
+            sortert = Object.values(logg || {}).sort((a, b) => b.tid - a.tid),
+            sist = sortert[0]?.tid,
+            l = sortert.map((e) =>
+              loggkort(navn(e.spiller), [
+                ...JSON.parse(e.tall).map(([dag, f, fra, til]) => [
+                  dag === 'liste' ? 'Hcp i deltakerlisten' : `${SLAGFELT.find(([k]) => k === f)?.[1] || esc(f)}, ${esc(dag)}. mars`,
+                  `${esc(fra) || 'tomt'} → ${esc(til) || 'tomt'}`,
                 ]),
-              );
-          return (
-            '<h2 class="omr">Endringer av hcp og slag</h2>' +
-            (!logg
-              ? IKKE_PAA
-              : !l.length
-                ? '<p>Ingenting er ført eller endret ennå.</p>'
-                : l.slice(0, 20).join('') +
-                  (l.length > 20
-                    ? `<details><summary class="knapp">Vis ${l.length - 20} eldre</summary>${l.slice(20).join('')}</details>`
-                    : ''))
+                ['Endret av', e.admin ? esc(ottar) : navn(e.spiller)],
+                ['Når', tidspunkt(e.tid)],
+              ]),
+            );
+          const eldre = l.slice(20);
+          return loggboks(
+            'Endringer av hcp og slag',
+            logg && `${l.length} ${l.length === 1 ? 'endring' : 'endringer'}`,
+            sist,
+            l.slice(0, 20).join('') +
+              (eldre.length ? `<details><summary class="knapp">Vis ${eldre.length} eldre</summary>${eldre.join('')}</details>` : ''),
+            'Ingenting er ført eller endret ennå.',
           );
         };
         // Numre som ble skrevet inn uten å stå på listen, siste forsøk først. Numre som er lagt til siden, tas ikke med
@@ -3326,12 +3336,10 @@
           const l = Object.entries(forsok || {})
             .filter(([nr]) => !alle.some((x) => x.mobil === nr))
             .sort(([, a], [, b]) => b.sist - a.sist);
-          const hint = l.length
-            ? `${l.length} ${l.length === 1 ? 'nummer' : 'numre'}, sist ${tidspunkt(l[0][1].sist)}`
-            : forsok
-              ? 'Ingen forsøk'
-              : 'Ikke slått på ennå';
-          return `<details class="vite"><summary class="box"><span><b>Feil mobilnummer</b><small>${hint}</small></span>${svg(IKON.ned)}</summary>${
+          return loggboks(
+            'Feil mobilnummer',
+            forsok && `${l.length} ${l.length === 1 ? 'nummer' : 'numre'}`,
+            l[0]?.[1].sist,
             l
               .map(([nr, f]) =>
                 loggkort(esc(nr.replace(/^47(\d{3})(\d\d)(\d{3})$/, '$1 $2 $3')), [
@@ -3339,8 +3347,9 @@
                   ['Prøvd', ganger(f.antall)],
                 ]),
               )
-              .join('') || (forsok ? '<p>Ingen har prøvd et nummer som ikke står på listen.</p>' : IKKE_PAA)
-          }</details>`;
+              .join(''),
+            'Ingen har prøvd et nummer som ikke står på listen.',
+          );
         };
         const tegnLogg = async () => {
           const vis = (t, rader = '') => {
