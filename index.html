@@ -1787,7 +1787,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798460842';
+        const VERSJON = '1798468880';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -3759,7 +3759,7 @@
             lukkSnart(6500);
             s.classList.add('nr');
             $('#innsjekk').reset();
-            $('#mobilnr').dataset.sist = '';
+            $('#mobilnr').dataset.sist = $('#regkode').dataset.sist = '';
             $('#innsjekk [role=status]').textContent = '';
             visSteg(0);
           };
@@ -3773,7 +3773,7 @@
           };
           for (const h of ['resize', 'scroll']) visualViewport.addEventListener(h, tastatur);
           // Nummeret sjekkes av seg selv når alle åtte sifrene er skrevet. Endres det imens, teller bare det siste
-          // Modulen glir ned igjen etter seks sekunder når feltet står tomt eller nummeret ikke er på listen
+          // Modulen glir ned igjen etter seks sekunder når feltet står tomt, eller nummeret eller koden er feil
           let lukkes = 0;
           const lukkSnart = (ms) => {
             clearTimeout(lukkes);
@@ -3803,7 +3803,11 @@
               visSteg(n);
               return $('#regkode').focus({ preventScroll: true });
             }
-            if (!jeg) return lengde || svar.querySelector('.igjen') || lukkSnart(6000);
+            if (!jeg) {
+              if (svar.querySelector('.igjen')) return;
+              if (lengde) felt.value = felt.dataset.sist = ''; // feil kode, klar for et nytt forsøk
+              return lukkSnart(6000);
+            }
             felt.blur();
             tegnSlag();
             (s.classList.contains('liste') ? skyv : gli)(visStilling);
@@ -3814,10 +3818,15 @@
             if (nr !== e.target.dataset.sist) sjekk();
             e.target.dataset.sist = nr;
           });
-          // Koden sjekkes av seg selv når den er lang nok
+          // Koden sjekkes av seg selv når den er lang nok, og blir aldri lengre. Den som skriver, blir ikke avbrutt
           $('#regkode').addEventListener('input', (e) => {
+            clearTimeout(lukkes);
+            const kode = e.target.value.replace(/\s/g, '').slice(0, lengde);
+            if (kode !== e.target.value) e.target.value = kode;
+            if (kode === e.target.dataset.sist) return;
+            e.target.dataset.sist = kode;
             $('#innsjekk [role=status]').textContent = '';
-            if (rensKode(e.target.value).length === lengde) sjekk();
+            if (kode.length === lengde) sjekk();
           });
           $('#innsjekk').addEventListener('submit', (e) => e.preventDefault());
           $('#innsjekk').addEventListener('keydown', (e) => {
