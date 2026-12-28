@@ -1722,7 +1722,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798448084';
+        const VERSJON = '1798448400';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2658,6 +2658,12 @@
             [
               'Mangler du en runde, får du det høyeste resultatet noen hadde den runden, pluss ett slag. Det skjer dagen etter runden, og rettes hvis du fører slagene senere.',
               'En stjerne bak antall runder viser at spilleren mangler én eller flere runder. Har ingen ført runden, teller den ikke.',
+            ],
+          ],
+          [
+            'Logging',
+            [
+              'Appen lagrer når du registrerer deg, når du sist var inne, hvor mange ganger du har åpnet den og når du sist førte slag. Bare Ottar kan se dette.',
             ],
           ],
         ];
