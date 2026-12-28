@@ -1324,6 +1324,50 @@
         display: block;
         font-size: 18px;
       }
+      #logg {
+        display: grid;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      #logg article {
+        margin: 0;
+        padding: 14px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--p);
+        color: var(--k);
+        font-family: var(--kort);
+      }
+      #logg h3 {
+        margin: 0 0 6px;
+        font: 600 17px/1.3 var(--kort);
+      }
+      #logg dl {
+        display: block;
+        margin: 0;
+        padding: 0;
+        background: none;
+      }
+      #logg dl div {
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 3px 0;
+        border: 0;
+        font-size: 14px;
+      }
+      #logg dt {
+        margin: 0;
+        color: var(--m);
+        font-size: 14px;
+      }
+      #logg dd {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: right;
+      }
       /* Deltakerne legges til, endres og slettes her. Bare den som har koden, får knappene */
       .knapp {
         min-height: 48px;
@@ -1614,7 +1658,7 @@
       #deltakere {
         margin-bottom: 8px;
       }
-      :is(#neste, #tavle, #regler, #deltakere, #folk, #tips) .box {
+      :is(#neste, #tavle, #regler, #deltakere, #admin, #folk, #tips) .box {
         margin: 0;
         padding: 16px 14px;
       }
@@ -1784,6 +1828,7 @@
         <div id="tavle"></div>
         <div id="regler"></div>
         <div id="deltakere"></div>
+        <div id="admin"></div>
       </main>
     </div>
     <nav role="tablist" aria-label="Faner"></nav>
@@ -2341,7 +2386,10 @@
           if (side === 'restauranter') tegnSide();
           else if ($('[data-k=baller]')) $('[data-k=baller]').textContent = spillere();
         };
-        const settJeg = (ny) => lagre('eb28-jeg', (jeg = ny));
+        const settJeg = (ny) => {
+          lagre('eb28-jeg', (jeg = ny));
+          visAdminlenke();
+        };
         // Norsk mobilnummer med åtte siffer. Landkode og mellomrom fjernes, så det mobilen fyller inn selv, også virker
         const nummer = (t) =>
           t
@@ -2354,7 +2402,10 @@
           try {
             const oppslag = await hent('spillere/47' + nr),
               funnet = oppslag && (await hentSpiller(oppslag.fields.slag.stringValue));
-            if (funnet) settJeg(funnet);
+            if (funnet) {
+              settJeg(funnet);
+              loggfor('reg', 'antall');
+            }
             meld(funnet ? '' : 'Beklager, ingen adgang.\nNummeret ditt er ikke listet.');
           } catch {
             meld('Fikk ikke sjekket nummeret. Sjekk nettet.', true);
@@ -2412,6 +2463,35 @@
         };
         const lagreMedNokkel = (k, writes) => lagreMed('admin/nokkel', k, writes),
           laas = (sti) => 'laas/' + sti.split('/').pop();
+        // Logg til adminsiden. felt: 'reg' ved registrering, 'antall' når appen åpnes, 'slag' når slag er lagret. Databasen setter tidene.
+        // Mobilen kan skrive i loggen, men ikke lese den. Går det galt, merkes det ikke i appen
+        const LOGG = () => 'logg/' + jeg.sti.split('/')[1] + '/spillere';
+        let sistLogget = 0;
+        const loggfor = async (...felt) => {
+          if (HOS_CLAUDE || !jeg) return;
+          if (felt.includes('antall')) sistLogget = Date.now();
+          const send = (l) =>
+            fetch(BASE.slice(0, -1) + ':commit', {
+              method: 'POST',
+              body: JSON.stringify({
+                writes: [
+                  {
+                    update: { name: `${ROT}${LOGG()}/${jeg.sti.split('/').pop()}`, fields: {} },
+                    updateMask: { fieldPaths: [] },
+                    updateTransforms: [
+                      ...['sist', ...l.filter((f) => f !== 'antall')].map((f) => ({ fieldPath: f, setToServerValue: 'REQUEST_TIME' })),
+                      { fieldPath: 'antall', increment: { integerValue: l.includes('antall') ? '1' : '0' } },
+                    ],
+                  },
+                ],
+              }),
+            });
+          try {
+            const s = await send(felt);
+            // Bare den første registreringen gjelder, så en ny mobil logges som en vanlig åpning
+            if (s.status === 403 && felt.includes('reg') && jeg) await send(felt.filter((f) => f !== 'reg'));
+          } catch {}
+        };
         // tall: { <dato>: { <felt>: verdi } }. Bare disse feltene røres
         const slagendring = (sti, tall) => ({
           update: {
@@ -2471,6 +2551,7 @@
               felter = Object.entries(pakke).flatMap(([dag, r]) => Object.keys(r).map((f) => [dag, f]));
             if (jeg?.sti !== sti || !felter.length) throw 0;
             await skrivSlag(sti, pakke);
+            if (jeg?.sti === sti) loggfor('slag');
             const lagret = await hent(sti);
             if (!lagret) throw { status: 404 };
             const svar = spiller(sti, lagret);
@@ -2522,7 +2603,12 @@
           $('#splash').dispatchEvent(new Event('bytt'));
         });
         addEventListener('online', sendSlag);
-        document.addEventListener('visibilitychange', () => !document.hidden && jeg && hentAlle().catch(() => {}));
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden || !jeg) return;
+          hentAlle().catch(() => {});
+          if (Date.now() - sistLogget > 18e5) loggfor('antall'); // etter en halvtime regnes det som en ny åpning
+        });
+        loggfor('antall');
         // Ved åpning: send det som venter, ellers hent det som er ført på en annen telefon
         if (jeg && Object.keys(usendt).length) sendSlag();
         else if (jeg)
@@ -2611,10 +2697,11 @@
         };
         // ---------- Legge til, endre og slette deltakere ----------
         // Databasen krever nøkkelen i hver lagring, så knappene alene gir ingen tilgang. Den limes inn én gang og ligger bare på denne enheten
+        const erOttar = () => !!jeg && (!!nokkel() || /^Ottar\b/.test(jeg.navn));
         const folkknapp = () =>
           nokkel()
             ? '<button type="button" class="knapp" data-endre="">Legg til deltaker</button>'
-            : /^Ottar\b/.test(jeg.navn)
+            : erOttar()
               ? '<button type="button" class="knapp" data-endre="">Rediger deltakere</button>'
               : '';
         // Lagrer én deltaker, eller sletter når ny er null. Nummeret slås opp under spillere, så det må alltid følge med
@@ -2642,6 +2729,7 @@
             if (mobil) writes.push({ update: { name: `${ROT}spillere/${mobil}`, fields: { slag: tekst(sti) } } });
           }
           await lagreMedNokkel(nokkel(), writes);
+          if (!ny) lagreMedNokkel(nokkel(), [{ delete: `${ROT}${LOGG()}/${sti.split('/').pop()}` }]).catch(() => {});
         };
         // Slag ført for en annen spiller lagres med en gang, og legges ikke på vent. Går det galt, sier feltet fra
         const lagreFor = async (inn, v) => {
@@ -2676,7 +2764,7 @@
           redigerer = x;
           if (!nokkel())
             skjema(
-              'Rediger deltakere',
+              side === 'admin' ? 'Adminside' : 'Rediger deltakere',
               '<p>Lim inn koden din. Det trengs bare én gang på denne mobilen.</p>' +
                 skrivefelt('Kode', 'kode', '', 'autocapitalize="none" autocorrect="off" spellcheck="false"'),
               AVBRYT + '<button class="knapp hoved">Fortsett</button>',
@@ -2738,6 +2826,7 @@
               if (!v.kode) throw 'Lim inn koden først.';
               await lagreMedNokkel(v.kode, []);
               lagre('eb28-nokkel', v.kode);
+              visAdminlenke();
               rediger.close();
               tegnSide();
             });
@@ -2807,12 +2896,88 @@
             `<p id="folkstatus" role="status">${folktekst()}</p><div id="folk">${sist ? deltakerliste(sist) : ''}</div>${folkknapp()}`
           );
         };
+        // ---------- Adminside ----------
+        // Viser hvem som har registrert seg, og hva de har gjort. Loggen kan bare hentes med et tall som regnes ut fra koden,
+        // og det sendes som grensen for hvor mange rader som hentes
+        const visAdminlenke = () =>
+          ($('#admin').innerHTML = !HOS_CLAUDE && erOttar() ? box('Admin', '#admin', 'Hvem som har registrert seg, og aktivitet') : '');
+        const hentLogg = async () => {
+          const b = new DataView(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('logg' + nokkel()))),
+            [, tur] = jeg.sti.split('/'),
+            s = await fetch(`${BASE}logg/${tur}:runQuery`, {
+              method: 'POST',
+              body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'spillere' }], limit: (b.getUint32(0) >>> 2) + 1e6 } }),
+            });
+          if (!s.ok) throw s;
+          return Object.fromEntries(
+            (await s.json())
+              .filter((x) => x.document)
+              .map(({ document: { name, fields: f } }) => [
+                name.split('/').pop(),
+                {
+                  antall: +f.antall.integerValue,
+                  ...Object.fromEntries(['reg', 'sist', 'slag'].map((k) => [k, f[k] && new Date(f[k].timestampValue)])),
+                },
+              ]),
+          );
+        };
+        const tidspunkt = (d) =>
+          d.toLocaleDateString('nb-NO', {
+            day: 'numeric',
+            month: 'long',
+            ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
+          }) +
+          ' kl. ' +
+          klokke(d.getHours() * 60 + d.getMinutes());
+        const loggrad = (x, l) => {
+          const n = Object.values(x.runder).filter((r) => r.brutto).length;
+          return `<article><h3>${esc(x.navn)}</h3><dl>${[
+            ['Registrert', l ? (l.reg ? tidspunkt(l.reg) : 'Før loggen startet') : 'Ikke ennå'],
+            l && ['Sist inne', tidspunkt(l.sist)],
+            l && ['Åpnet appen', `${l.antall} ${l.antall === 1 ? 'gang' : 'ganger'}`],
+            (l || n) && ['Runder ført', `${n} av ${Object.keys(RUNDER).length}`],
+            l?.slag && ['Sist ført', tidspunkt(l.slag)],
+          ]
+            .filter(Boolean)
+            .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
+            .join('')}</dl></article>`;
+        };
+        const tegnLogg = async () => {
+          const vis = (t, rader = '') => {
+            if (side !== 'admin' || !$('#logg')) return;
+            $('#loggstatus').textContent = t;
+            $('#logg').innerHTML = rader;
+          };
+          try {
+            const [alle, logg] = await Promise.all([hentAlle(), hentLogg()]),
+              for_ = (x) => logg[x.sti.split('/').pop()],
+              rader = alle.sort((a, b) => (for_(b)?.sist || 0) - (for_(a)?.sist || 0) || a.plass - b.plass);
+            vis(
+              `${alle.filter(for_).length} av ${alle.length} er registrert. De som registrerte seg før loggen startet, kommer med når de åpner appen igjen.`,
+              rader.map((x) => loggrad(x, for_(x))).join(''),
+            );
+          } catch (e) {
+            vis(
+              e.status === 403
+                ? 'Loggen er ikke slått på ennå. Lim inn de nye reglene i databasen først.'
+                : 'Fikk ikke hentet loggen. Sjekk nettet.',
+            );
+          }
+        };
+        const adminside = () => {
+          const topp = tilbake('#forside', 'Forside') + '<h2>Admin</h2>';
+          if (!erOttar()) return topp + '<p>Denne siden er bare for Ottar.</p>';
+          if (!nokkel())
+            return topp + '<p>Siden åpnes med koden din.</p><button type="button" class="knapp" data-endre="">Lim inn koden</button>';
+          tegnLogg();
+          return topp + '<p id="loggstatus" role="status">Henter loggen …</p><div id="logg"></div>';
+        };
         const diverseside = () =>
           '<h2>Diverse</h2><p>Gruppechat og tips til mat og opplevelser</p>' +
           box('Gruppechat', 'https://fb.me/g/6K2XlodLt/0ocjda6o', 'Exotic bogeys 28 på Facebook') +
           box('Restaurantforslag', '#restauranter', 'Åtte steder med booking og kart') +
           box('Opplevelser', '#opplevelser', 'Ti steder det er verdt å besøke i og rundt Đà Nẵng');
-        const SIDER = { deltakere: deltakerside, regler: regelside, restauranter: matside, opplevelser: oppside };
+        const SIDER = { admin: adminside, deltakere: deltakerside, regler: regelside, restauranter: matside, opplevelser: oppside };
         // Disse feltene vises bare når de er fylt ut. Andre tomme felt viser «Ikke lagt inn ennå»
         const BARE_UTFYLT = ['avgang', 'avreise', 'runde', 'hjemreise'];
         const FORSLAG = [['Se forslag til opplevelser', '#opplevelser', 'Ti steder i og rundt Đà Nẵng']];
@@ -2952,7 +3117,7 @@
           side = SIDER[navn] ? navn : '';
           if (side === 'opplevelser' && !forrige) fraDag = tab.id === 'program' ? day : 0;
           if (side !== forrige) $('#app').scrollTop = 0;
-          tab = side ? fane(['deltakere', 'regler'].includes(side) ? 'forside' : 'diverse') : fane(navn) || tab;
+          tab = side ? fane(['admin', 'deltakere', 'regler'].includes(side) ? 'forside' : 'diverse') : fane(navn) || tab;
           if (DAGER.includes(+dag)) valgt = +dag;
           tegnSide();
           if (dag) skrivAdresse();
@@ -4008,6 +4173,7 @@
         // ---------- Regler og deltakerliste på forsiden ----------
         $('#regler').innerHTML = box('Regler og sånn', '#regler', 'Føring av slag og leaderboard');
         $('#deltakere').innerHTML = box('Deltakerliste', HOS_CLAUDE ? DELTAKERLISTE : '#deltakere', 'Navn, mobilnummer og hcp');
+        visAdminlenke();
       }
     </script>
   </body>
