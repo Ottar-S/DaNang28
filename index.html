@@ -2528,7 +2528,7 @@
 
         // ---------- Slag: hver spiller fører sine egne ----------
         // Lagres i Firestore, ett dokument per spiller: { navn, runder: { <dato>: { hcp, slag, brutto } } }.
-        // hcp, mobil og plass endres i deltakerlisten, med en egen nøkkel.
+        // hcp, mobil og plass endres i deltakerlisten, med en egen nøkkel. Listen viser hcp fra siste runde når det er ført.
         // spillere/<landkode og mobilnummer> = { slag: stien til dokumentet }.
         // Reglene i databasen gir bare svar på nummer man alt kan, og bare runder kan endres uten nøkkel. Ingen navn eller numre står i appen
         const PROSJEKT = 'danang28-42561',
@@ -2551,10 +2551,30 @@
           usendt = les('eb28-slag') || {}, // { <dato>: { <felt>: verdi } }, skrevet uten å være lagret ennå
           sender = false,
           slagfeil = '';
-        const spiller = (sti, d) => ({
+        // Hcp skrives med komma. Tom tekst er lov, ellers må det være et tall med høyst én desimal
+        const hcpOk = (t) => !t || /^\+?\d{1,2}([.,]\d)?$/.test(t),
+          HCPFEIL = 'Hcp må være et tall, for eksempel 15,7.';
+        // Hcp fra den siste runden der det er ført, som '<dato>:<hcp>'
+        const rundehcp = (runder) =>
+          Object.keys(RUNDER)
+            .filter((d) => runder[d]?.hcp && hcpOk(runder[d].hcp))
+            .map((d) => `${d}:${runder[d].hcp}`)
+            .pop() || '';
+        // Hcp i deltakerlisten følger den siste runden. Retter Ottar det i listen, huskes runden det ble rettet etter (hcpEtter),
+        // og rettelsen gjelder til spilleren fører et nytt hcp
+        const listehcp = ({ egetHcp, hcpEtter }, runder) => {
+          const siste = rundehcp(runder);
+          return siste && siste !== hcpEtter ? siste.split(':')[1] : egetHcp;
+        };
+        const spiller = (sti, d) => {
+          const x = lesSpiller(sti, d);
+          return { ...x, hcp: listehcp(x, x.runder) };
+        };
+        const lesSpiller = (sti, d) => ({
           sti,
           navn: d.fields.navn.stringValue,
-          hcp: d.fields.hcp?.stringValue || '',
+          egetHcp: d.fields.hcp?.stringValue || '', // det som er skrevet i deltakerlisten
+          hcpEtter: d.fields.hcpEtter?.stringValue || '',
           mobil: d.fields.mobil?.stringValue || '',
           nyReg: d.fields.nyReg?.stringValue || '', // endres denne, må spilleren registrere seg på nytt
           plass: +(d.fields.plass?.integerValue ?? 99),
@@ -2739,7 +2759,19 @@
           updateMask: { fieldPaths: Object.entries(tall).flatMap(([dag, r]) => Object.keys(r).map((f) => `runder.\`${dag}\`.${f}`)) },
           currentDocument: { exists: true },
         });
-        // Lagrer slag, og logger i samme lagring hva som ble endret. foer er rundene slik de sto i databasen
+        // Endringslogg, skrives sammen med det som endres. endret: [[<dato> eller 'liste', felt, fra, til]]
+        const endringslogg = (sti, admin, endret) => {
+          const [, tur, , id] = sti.split('/');
+          return {
+            update: {
+              name: `${ROT}logg/${tur}/endringer/${tilfeldig(10)}`,
+              fields: { spiller: tekst(id), admin: { booleanValue: admin }, tall: tekst(JSON.stringify(endret)) },
+            },
+            updateTransforms: [{ fieldPath: 'tid', setToServerValue: 'REQUEST_TIME' }],
+            currentDocument: { exists: false },
+          };
+        };
+        // Lagrer slag, og logger i samme lagring hva som ble endret. foer er spilleren slik den sto i databasen
         const skrivSlag = async (sti, tall, foer) => {
           const admin = !!nokkel();
           if (!admin && !les('eb28-laas')) lagre('eb28-laas', tilfeldig(16));
@@ -2749,20 +2781,16 @@
                 : lagreMed(laas(sti), les('eb28-laas'), [slagendring(sti, tall), ...w]),
             endret = Object.entries(tall).flatMap(([dag, r]) =>
               Object.entries(r)
-                .map(([f, v]) => [dag, f, foer[dag]?.[f] ?? '', v])
+                .map(([f, v]) => [dag, f, foer.runder[dag]?.[f] ?? '', v])
                 .filter(([, , fra, til]) => fra !== til),
             );
           if (!endret.length) return send();
-          const [, tur, , spiller] = sti.split('/');
+          const etter = { ...foer.runder };
+          for (const [dag, r] of Object.entries(tall)) etter[dag] = { ...etter[dag], ...r };
+          const [fra, til] = [listehcp(foer, foer.runder), listehcp(foer, etter)];
+          if (fra !== til) endret.push(['liste', 'hcp', fra, til]);
           try {
-            await send({
-              update: {
-                name: `${ROT}logg/${tur}/endringer/${tilfeldig(10)}`,
-                fields: { spiller: tekst(spiller), admin: { booleanValue: admin }, tall: tekst(JSON.stringify(endret)) },
-              },
-              updateTransforms: [{ fieldPath: 'tid', setToServerValue: 'REQUEST_TIME' }],
-              currentDocument: { exists: false },
-            });
+            await send(endringslogg(sti, admin, endret));
           } catch (e) {
             // Slagene er viktigere enn loggen, så avviser databasen loggen, lagres de uten
             if (e.status !== 403) throw e;
@@ -2801,7 +2829,7 @@
             const pakke = structuredClone(usendt),
               felter = Object.entries(pakke).flatMap(([dag, r]) => Object.keys(r).map((f) => [dag, f]));
             if (jeg?.sti !== sti || !felter.length) throw 0;
-            await skrivSlag(sti, pakke, jeg.runder);
+            await skrivSlag(sti, pakke, jeg);
             if (jeg?.sti === sti) loggfor('slag');
             const lagret = await hent(sti);
             if (!lagret) throw { status: 404 };
@@ -2817,22 +2845,24 @@
             if (e.status === 404) slagfeil = 'Slagene ble ikke lagret. Si fra til Ottar.';
           }
           sender = false;
+          if (igjen && $('#folk')) hentAlle().then(tegnFolk, () => {});
           if (igjen && Object.keys(usendt).length) sendSlag();
           else tegnSlag();
         };
         $('#view').addEventListener('change', (e) => {
           const { f, dag, sti } = e.target.dataset;
           if (!f || !dag) return;
-          const v = e.target.value.trim(),
-            galt = v && GRENSER[f] && slagtall(f, v) === null,
+          const v = e.target.value.trim().replace('.', f === 'hcp' ? ',' : '.'),
+            galt = f === 'hcp' ? !hcpOk(v) : v && slagtall(f, v) === null,
             felt = e.target.closest('.slagfelt');
           e.target.setAttribute('aria-invalid', !!galt);
           felt.querySelector(`.feil[data-f=${f}]`)?.remove();
           if (galt)
             return felt.insertAdjacentHTML(
               'beforeend',
-              `<p class="feil" data-f="${f}" role="alert">${GRENSER[f][2]} Tallet er ikke lagret.</p>`,
+              `<p class="feil" data-f="${f}" role="alert">${f === 'hcp' ? HCPFEIL : GRENSER[f][2]} Tallet er ikke lagret.</p>`,
             );
+          e.target.value = v;
           if (sti) return lagreFor(e.target, v);
           (usendt[dag] ??= {})[f] = v;
           lagre('eb28-slag', usendt);
@@ -2893,6 +2923,7 @@
             [
               'Skriv inn mobilnummeret ditt og koden du har fått første gang du åpner appen, så husker mobilen deg. Åpne Golf, velg dagen og trykk på «Før hcp og slag».',
               'Før inn hcp, tildelte slag og brutto slag etter runden. Du fører bare dine egne slag.',
+              'Hcp fra den siste runden du har ført, vises også i deltakerlisten.',
               'Runden teller når både brutto slag og tildelte slag er ført.',
             ],
           ],
@@ -2916,7 +2947,7 @@
             'Logging',
             [
               'Appen lagrer når du registrerer deg, når du sist var inne, hvor mange ganger du har åpnet den og når du sist førte slag.',
-              'Når slag føres eller endres, lagres hvem som gjorde det, hva som ble endret og når.',
+              'Når hcp eller slag føres eller endres, lagres hvem som gjorde det, hva som ble endret og når. Det gjelder også hcp i deltakerlisten.',
               'Skriver noen inn et mobilnummer som ikke står på listen, lagres nummeret, tidspunktet og antall forsøk.',
               'Bare Ottar kan se dette.',
             ],
@@ -2938,13 +2969,15 @@
               : `<div>${navn}<b>${esc(v) || '–'}</b></div>`;
           }).join('');
         };
+        const pentNr = (mobil) => mobil && '+' + mobil.replace(/^47(\d{3})(\d\d)(\d{3})$/, '47 $1 $2 $3'),
+          undertekst = ({ hcp, mobil }) => [hcp && 'hcp ' + hcp, pentNr(mobil) || 'Mobil mangler'].filter(Boolean).join(' · ');
         const deltakerrad = (x) => {
-          const { sti, navn, hcp, mobil } = x,
-            nr = mobil && '+' + mobil.replace(/^47(\d{3})(\d\d)(\d{3})$/, '47 $1 $2 $3');
+          const { sti, navn, mobil } = x,
+            nr = pentNr(mobil);
           return (
             '<article>' +
             (nr ? `<a href="tel:+${esc(mobil)}" aria-label="Ring ${esc(navn)}, ${esc(nr)}">${svg(IKON.telefon)}</a>` : '') +
-            `<details data-k="${esc(sti)}"><summary class="person"><span>${esc(navn)}<small>${[hcp && 'hcp ' + esc(hcp), nr ? esc(nr) : 'Mobil mangler'].filter(Boolean).join(' · ')}</small></span>${svg(IKON.ned)}</summary>${Object.keys(
+            `<details data-k="${esc(sti)}"><summary class="person"><span>${esc(navn)}<small>${esc(undertekst(x))}</small></span>${svg(IKON.ned)}</summary>${Object.keys(
               RUNDER,
             )
               .map(
@@ -2983,7 +3016,12 @@
           }
           if (!ny) writes.push({ delete: ROT + sti }, { delete: ROT + laas(sti) });
           else {
-            const fields = { navn: tekst(ny.navn), hcp: tekst(ny.hcp), mobil: tekst(mobil) };
+            const fields = { navn: tekst(ny.navn), mobil: tekst(mobil) };
+            // Hcp røres bare når det er rettet i skjemaet, så et nytt hcp fra en runde ikke blir borte
+            if (!for_ || ny.hcp !== redigerer.hcp) {
+              Object.assign(fields, { hcp: tekst(ny.hcp), hcpEtter: tekst(rundehcp(for_?.runder || {})) });
+              if (for_ && for_.hcp !== ny.hcp) writes.push(endringslogg(sti, true, [['liste', 'hcp', for_.hcp, ny.hcp]]));
+            }
             if (!sti) {
               sti = jeg.sti.replace(/[^/]+$/, 'd' + tilfeldig(8));
               fields.plass = { integerValue: String(Math.max(0, ...alle.map((x) => x.plass)) + 1) };
@@ -3015,7 +3053,9 @@
             status = (t) => $('#folkstatus') && ($('#folkstatus').textContent = t);
           status('Lagrer …');
           try {
-            await skrivSlag(sti, { [dag]: { [f]: v } }, (await hentSpiller(sti))?.runder || {});
+            const naa = await hentSpiller(sti);
+            if (!naa) throw { status: 404 };
+            await skrivSlag(sti, { [dag]: { [f]: v } }, naa);
             status(`Lagret for ${navn}.`);
             hentAlle().then(tegnFolk, () => {});
           } catch (e) {
@@ -3111,8 +3151,8 @@
             ? 'Skriv inn navnet.'
             : v.mobil && !/^[49]\d{7}$/.test(v.mobil)
               ? 'Mobilnummeret må ha 8 siffer og starte på 4 eller 9.'
-              : v.hcp && !/^\+?\d{1,2}([.,]\d)?$/.test(v.hcp)
-                ? 'Hcp må være et tall, for eksempel 15,7.'
+              : !hcpOk(v.hcp)
+                ? HCPFEIL
                 : '';
           if (galt) return (rediger.querySelector('[role=alert]').textContent = galt);
           lagreOgLukk({ ...v, hcp: v.hcp.replace('.', ',') });
@@ -3149,7 +3189,15 @@
         // Nye tall fra databasen skal ikke lukke det som er foldet ut, eller ta et felt noen skriver i
         const tegnFolk = (alle) => {
           const folk = $('#folk');
-          if (!jeg || !folk || folk.contains(document.activeElement) || folk.querySelector('.feil')) return;
+          if (!jeg || !folk) return;
+          if (folk.contains(document.activeElement) || folk.querySelector('.feil')) {
+            // Hcp i overskriftene kan likevel oppdateres
+            for (const x of alle) {
+              const under = folk.querySelector(`[data-k="${CSS.escape(x.sti)}"] > summary small`);
+              if (under) under.textContent = undertekst(x);
+            }
+            return;
+          }
           const apne = new Set([...folk.querySelectorAll('[open]')].map((x) => x.dataset.k));
           folk.innerHTML = deltakerliste(alle);
           for (const x of folk.querySelectorAll('details')) x.open = apne.has(x.dataset.k);
@@ -3240,7 +3288,7 @@
               .map((e) =>
                 loggkort(navn(e.spiller), [
                   ...JSON.parse(e.tall).map(([dag, f, fra, til]) => [
-                    `${SLAGFELT.find(([k]) => k === f)?.[1] || esc(f)}, ${esc(dag)}. mars`,
+                    dag === 'liste' ? 'Hcp i deltakerlisten' : `${SLAGFELT.find(([k]) => k === f)?.[1] || esc(f)}, ${esc(dag)}. mars`,
                     `${esc(fra) || 'tomt'} → ${esc(til) || 'tomt'}`,
                   ]),
                   ['Endret av', e.admin ? esc(ottar) : navn(e.spiller)],
@@ -3248,11 +3296,11 @@
                 ]),
               );
           return (
-            '<h2 class="omr">Endringer av slag</h2>' +
+            '<h2 class="omr">Endringer av hcp og slag</h2>' +
             (!logg
               ? IKKE_PAA
               : !l.length
-                ? '<p>Ingen slag er ført eller endret ennå.</p>'
+                ? '<p>Ingenting er ført eller endret ennå.</p>'
                 : l.slice(0, 20).join('') +
                   (l.length > 20
                     ? `<details><summary class="knapp">Vis ${l.length - 20} eldre</summary>${l.slice(20).join('')}</details>`
