@@ -1408,20 +1408,35 @@
         margin: 0;
         color: var(--m);
         font-size: 14px;
+        font-weight: 400;
       }
       #logg dd {
         margin: 0;
+        color: var(--k);
         font-size: 14px;
         font-weight: 600;
         text-align: right;
       }
-      #logg details {
+      #logg details:not(.vite) {
         display: contents;
       }
-      #logg details article {
+      #logg details:not(.vite) article {
         margin-top: 8px;
       }
-      #logg summary {
+      #logg .vite {
+        overflow: hidden;
+        margin-top: 20px;
+      }
+      #logg .vite summary {
+        padding: 12px 14px;
+      }
+      #logg .vite > :is(article, p) {
+        margin: 0;
+        padding: 14px;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+      }
+      #logg summary.knapp {
         display: grid;
         place-items: center;
         list-style: none;
@@ -1784,7 +1799,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798458724';
+        const VERSJON = '1798459099';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -3311,21 +3326,21 @@
           const l = Object.entries(forsok || {})
             .filter(([nr]) => !alle.some((x) => x.mobil === nr))
             .sort(([, a], [, b]) => b.sist - a.sist);
-          return (
-            '<h2 class="omr">Feil mobilnummer</h2>' +
-            (l.length
-              ? l
-                  .map(([nr, f]) =>
-                    loggkort(esc(nr.replace(/^47(\d{3})(\d\d)(\d{3})$/, '$1 $2 $3')), [
-                      ['Sist prøvd', tidspunkt(f.sist)],
-                      ['Prøvd', ganger(f.antall)],
-                    ]),
-                  )
-                  .join('')
-              : forsok
-                ? '<p>Ingen har prøvd et nummer som ikke står på listen.</p>'
-                : IKKE_PAA)
-          );
+          const hint = l.length
+            ? `${l.length} ${l.length === 1 ? 'nummer' : 'numre'}, sist ${tidspunkt(l[0][1].sist)}`
+            : forsok
+              ? 'Ingen forsøk'
+              : 'Ikke slått på ennå';
+          return `<details class="vite"><summary class="box"><span><b>Feil mobilnummer</b><small>${hint}</small></span>${svg(IKON.ned)}</summary>${
+            l
+              .map(([nr, f]) =>
+                loggkort(esc(nr.replace(/^47(\d{3})(\d\d)(\d{3})$/, '$1 $2 $3')), [
+                  ['Sist prøvd', tidspunkt(f.sist)],
+                  ['Prøvd', ganger(f.antall)],
+                ]),
+              )
+              .join('') || (forsok ? '<p>Ingen har prøvd et nummer som ikke står på listen.</p>' : IKKE_PAA)
+          }</details>`;
         };
         const tegnLogg = async () => {
           const vis = (t, rader = '') => {
