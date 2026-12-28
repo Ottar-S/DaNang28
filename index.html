@@ -2123,6 +2123,19 @@
                 bok: ['Bestill bord', 'https://tastevietnam.asia'],
                 tlf: '+84 235 224 1555',
               },
+              {
+                navn: 'Lim Dining Room',
+                adr: '96 Nguyễn Thái Học, Hội An',
+                merke: '',
+                tekst: 'Moderne italiensk i gamlebyen, med hjemmelaget pasta, pizza, smaksmenyer og stort vinkart.',
+                gr: 'Opptil 16 personer kan bestille på nett.',
+                nett: true, // hele gruppen kan bestille på nett, så programmet får også lenken til booking
+                mat: 'Italiensk',
+                pris: '',
+                tid: '10.00–22.00',
+                bok: ['Bestill bord', 'https://reserve.oddle.me/en_SG/limdiningroom'],
+                tlf: '+84 935 299 111',
+              },
             ],
           ],
         ];
@@ -2232,10 +2245,12 @@
         for (const [d, navn] of [
           [4, 'Bếp Cuốn'],
           [6, 'Si Dining'],
+          [7, 'Lim Dining Room'],
         ]) {
           const m = MAT.flatMap(([, l]) => l).find((x) => x.navn === navn);
-          PLAN[d].middag = `${navn}\n${m.merke}\n\n${m.tekst}\n\nForslag, ikke bestilt\n${m.adr}\nÅpent ${m.tid}`;
+          PLAN[d].middag = `${navn}\n${m.merke && m.merke + '\n'}\n${m.tekst}\n\nForslag, ikke bestilt\n${m.adr}\nÅpent ${m.tid}`;
           PLAN[d].lenke.middag = [
+            ...(m.nett ? [m.bok] : []),
             ['Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf],
             ['Vis rute i kart', rute(navn + ', ' + m.adr)],
           ];
@@ -3145,7 +3160,7 @@
         const diverseside = () =>
           '<h2>Diverse</h2><p>Gruppechat og tips til mat og opplevelser</p>' +
           box('Gruppechat', 'https://fb.me/g/6K2XlodLt/0ocjda6o', 'Exotic bogeys 28 på Facebook') +
-          box('Restaurantforslag', '#restauranter', 'Åtte steder med booking og kart') +
+          box('Restaurantforslag', '#restauranter', 'Ni steder med booking og kart') +
           box('Opplevelser', '#opplevelser', 'Ti steder det er verdt å besøke i og rundt Đà Nẵng');
         const SIDER = { admin: adminside, deltakere: deltakerside, regler: regelside, restauranter: matside, opplevelser: oppside };
         // Disse feltene vises bare når de er fylt ut. Andre tomme felt viser «Ikke lagt inn ennå»
