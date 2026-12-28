@@ -909,6 +909,10 @@
         outline-offset: -3px;
       }
       /* ---------- Innhold: overskrifter og punkter ---------- */
+      main,
+      #topp {
+        touch-action: pan-y; /* sidelengs sveip bytter dato */
+      }
       main {
         padding: 24px var(--g) 32px;
       }
@@ -1792,7 +1796,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798469692';
+        const VERSJON = '1798481418';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -4039,7 +4043,7 @@
           else if (STENGT || krever() || forrige !== 'lukket') visSplash();
         }
 
-        // ---------- Golf: rull til neste eller forrige golfdag ----------
+        // ---------- Sveip mellom datoene, og rull til neste eller forrige golfdag ----------
         // Dra videre forbi bunnen eller toppen for å bytte golfdag. Bevegelsen må starte i kanten, så vanlig rulling aldri bytter dag.
         {
           const a = $('#app'),
@@ -4099,6 +4103,73 @@
             if (g && g.n >= GRENSE) bytt(g.r);
           });
           a.addEventListener('touchcancel', slutt);
+
+          // Reise, Program og Golf: sveip sidelengs for å bytte dato. Innholdet følger fingeren, og svarer tregere når det ikke er flere datoer.
+          // Datoraden og bildene i Program har sin egen sveip, og kanten av skjermen er mobilens egen tilbake-sveip
+          const innhold = $('#view'),
+            KANT = 24;
+          let sveip = null,
+            glir = false;
+          const gli = (fra, til, ms) =>
+            innhold.animate({ translate: [`${fra}px`, `${til}px`] }, { duration: rolig() ? 0 : ms, easing: 'ease-out' }).finished;
+          const sveipTil = async (d, dx) => {
+            glir = true;
+            const ut = -Math.sign(d - day) * innerWidth;
+            await gli(dx, ut, 140);
+            document.activeElement?.blur(); // lagrer et tall som er under skriving
+            valgt = d;
+            visFane();
+            a.scrollTop = Math.min(a.scrollTop, innhold.offsetTop - $('#days').offsetHeight); // starter øverst på den nye datoen
+            innhold.style.translate = '';
+            await gli(-ut, 0, 200);
+            glir = false;
+          };
+          a.addEventListener(
+            'touchstart',
+            (e) => {
+              const p = e.touches[0];
+              if (sveip?.dx) innhold.style.translate = '';
+              sveip =
+                e.touches.length === 1 &&
+                !glir &&
+                !side &&
+                tab.slots &&
+                !e.target.closest('#days, #bilder, button, input') &&
+                p.clientX > KANT &&
+                p.clientX < innerWidth - KANT
+                  ? { x: p.clientX, y: p.clientY, t: e.timeStamp, dx: 0 }
+                  : null;
+            },
+            { passive: true },
+          );
+          a.addEventListener(
+            'touchmove',
+            (e) => {
+              if (!sveip) return;
+              const p = e.touches[0],
+                dx = p.clientX - sveip.x,
+                dy = Math.abs(p.clientY - sveip.y);
+              if (!sveip.dx) {
+                if (Math.max(Math.abs(dx), dy) < 10) return;
+                if (Math.abs(dx) < dy * 1.5) return (sveip = null); // vanlig rulling
+                slutt();
+              }
+              sveip.dx = dx || 1;
+              innhold.style.translate = (naboDag(dx < 0 ? 1 : -1) ? dx : dx / 4) + 'px';
+            },
+            { passive: true },
+          );
+          for (const h of ['touchend', 'touchcancel'])
+            a.addEventListener(h, (e) => {
+              const g = sveip;
+              sveip = null;
+              if (!g?.dx) return;
+              const d = naboDag(g.dx < 0 ? 1 : -1),
+                langt = Math.abs(g.dx) > 80 || (Math.abs(g.dx) > 30 && Math.abs(g.dx) / (e.timeStamp - g.t) > 0.4);
+              if (d && langt && h === 'touchend') return sveipTil(d, g.dx);
+              innhold.style.translate = '';
+              gli(d ? g.dx : g.dx / 4, 0, 160);
+            });
           // Musehjul og styreflate: en ny rullebevegelse som starter i kanten
           let sist = 0,
             sum = 0,
