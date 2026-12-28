@@ -2990,7 +2990,10 @@
                 }),
               ]),
               for_ = (x) => logg[x.sti.split('/').pop()],
-              rader = alle.sort((a, b) => (for_(b)?.sist || 0) - (for_(a)?.sist || 0) || a.plass - b.plass);
+              rader = alle.sort(
+                (a, b) =>
+                  (for_(b)?.antall || 0) - (for_(a)?.antall || 0) || (for_(b)?.sist || 0) - (for_(a)?.sist || 0) || a.plass - b.plass,
+              );
             vis(
               `${alle.filter(for_).length} av ${alle.length} er registrert. De som registrerte seg før loggen startet, kommer med når de åpner appen igjen.`,
               rader.map((x) => loggrad(x, for_(x))).join('') + feilnumre(forsok, alle),
