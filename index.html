@@ -1051,6 +1051,53 @@
       li .box {
         margin-top: 8px;
       }
+      /* Greit å vite: folder seg ut i boksen */
+      .vite {
+        margin-top: 8px;
+        border-radius: 12px;
+        background: var(--p);
+        color: var(--k);
+        font-family: var(--kort);
+      }
+      .vite summary.box {
+        margin: 0;
+        list-style: none;
+        cursor: pointer;
+      }
+      .vite summary::-webkit-details-marker {
+        display: none;
+      }
+      .vite[open] summary svg {
+        transform: rotate(180deg);
+      }
+      .vite dl,
+      .mat .vite dl {
+        display: block;
+        margin: 0;
+        padding: 0 10px 12px;
+        background: none;
+      }
+      .vite dl div,
+      .mat .vite dl div {
+        display: block;
+        padding: 6px 0 0;
+        border: 0;
+      }
+      .vite dt,
+      .mat .vite dt {
+        margin: 0;
+        color: var(--k);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .vite dd,
+      .mat .vite dd {
+        margin: 0;
+        color: var(--m);
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 1.4;
+      }
       li:has(.box) {
         align-items: start;
       }
@@ -2075,6 +2122,17 @@
                 tid: '18.30–20.45',
                 bok: ['Bestill bord', 'https://www.tablecheck.com/en/intercontinental-danang-la-maison/reserve/landing'],
                 tlf: '+84 236 3938 888',
+                vite: [
+                  [
+                    'Pris',
+                    'Dyreste forslaget på listen. I 2024 kostet menyen 5–6 millioner dong per person uten vin, rundt 2 000 kroner. Prisen nå er ikke bekreftet.',
+                  ],
+                  ['Depositum', '1 million dong per person, rundt 400 kroner.'],
+                  ['Bord', 'Må avtales med restauranten når vi er så mange.'],
+                  ['Antrekk', 'Pent feriantrekk. Menn kan ikke gå i shorts, men jakke trengs ikke.'],
+                  ['Åpent', 'Hver kveld fra 18.30. Siste bestilling er 20.45.'],
+                  ['Lokale', 'Restauranten holder midlertidig til et annet sted på hotellet, så sjekk hvor før vi drar.'],
+                ],
               },
             ],
           ],
@@ -2152,6 +2210,16 @@
             ],
           ],
         ];
+        // Lenkeboks som folder ut punkter: [navn, tekst]
+        const vite = (l) =>
+          l
+            ? `<details class="vite"><summary class="box"><span><b>Greit å vite</b><small>${l
+                .slice(0, 4)
+                .map(([n], i) => (i ? n.toLowerCase() : n))
+                .join(
+                  ', ',
+                )} og mer</small></span>${svg(IKON.ned)}</summary><dl>${l.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl></details>`
+            : '';
         const spisested = (m) =>
           kort({
             sted: m.adr,
@@ -2160,6 +2228,7 @@
             tekst: m.tekst,
             resten:
               `<p class="gr"><b>For ${antall() ? antall() + ' personer' : 'hele gruppen'}:</b> ${m.gr}</p>` +
+              vite(m.vite) +
               (m.bok ? box(...m.bok) : '') +
               box('Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf) +
               box('Se bilder', kart(`${m.navn}, ${m.adr}, Đà Nẵng`), 'Bilder og omtaler i Google Maps') +
@@ -2264,6 +2333,7 @@
           const m = MAT.flatMap(([, l]) => l).find((x) => x.navn === navn);
           PLAN[d].middag = `${navn}\n${m.merke && m.merke + '\n'}\n${m.tekst}\n\nForslag, ikke bestilt\n${m.adr}\nÅpent ${m.tid}`;
           PLAN[d].lenke.middag = [
+            ...(m.vite ? [vite(m.vite)] : []),
             ...(m.nett ? [m.bok] : []),
             ['Ring restauranten', 'tel:' + m.tlf.replace(/ /g, ''), m.tlf],
             ['Vis rute i kart', rute(navn + ', ' + m.adr)],
@@ -3189,7 +3259,7 @@
         const FORSLAG = [['Se forslag til opplevelser', '#opplevelser', 'Ti steder i og rundt Đà Nẵng']];
         const felt = (p, [k, navn, ikon]) => {
           const lenker = p.lenke[k] || (k === 'aktivitet' && !p[k] ? FORSLAG : []);
-          return `<li class="${p[k] ? 'set' : ''}">${svg(ikon)}<div><h3>${navn}</h3><p data-k="${k}">${p[k] ? esc(p[k]) : 'Ikke lagt inn ennå'}</p>${lenker.map((l) => box(...l)).join('')}</div></li>`;
+          return `<li class="${p[k] ? 'set' : ''}">${svg(ikon)}<div><h3>${navn}</h3><p data-k="${k}">${p[k] ? esc(p[k]) : 'Ikke lagt inn ennå'}</p>${lenker.map((l) => (typeof l === 'string' ? l : box(...l))).join('')}</div></li>`;
         };
         const nesteGolf = () => {
           const d = naboDag(1);
