@@ -2316,7 +2316,14 @@
         ];
         const fil = (f) => `img/${f}.jpg`;
         for (const f of [...Object.values(TOPP).map(([f]) => f), ...Object.keys(BANER)]) new Image().src = fil(f); // hentes på forhånd
-        const TITLER = { 3: 'Avreisedag', 4: 'Ankomstdag', 8: 'Kvinnedagen – husk å kjøpe blomster 🌹', 12: 'Hjemreise?' }; // overskrift i stedet for dato
+        const TITLER = {
+          3: 'Avreisedag',
+          4: 'Ankomstdag',
+          5: 'Fridag',
+          8: 'Kvinnedagen – husk å kjøpe blomster 🌹',
+          11: 'Fridag',
+          12: 'Hjemreise?',
+        }; // overskrift i stedet for dato
         // av = datoer som ikke kan velges, titler = overskrift per dato, slots = [felt i PLAN, navn, ikon]
         const FANER = [
           { id: 'forside', name: 'Forside', icon: IKON.hus },
