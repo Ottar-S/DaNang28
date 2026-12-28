@@ -1722,7 +1722,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798448598';
+        const VERSJON = '1798448828';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2405,7 +2405,7 @@
             if (funnet) {
               settJeg(funnet);
               loggfor('reg', 'antall');
-            }
+            } else tell('forsok/47' + nr, ['sist'], 1).catch(() => {}); // vises på adminsiden
             meld(funnet ? '' : 'Beklager, ingen adgang.\nNummeret ditt er ikke listet.');
           } catch {
             meld('Fikk ikke sjekket nummeret. Sjekk nettet.', true);
@@ -2466,26 +2466,28 @@
         // Logg til adminsiden. felt: 'reg' ved registrering, 'antall' når appen åpnes, 'slag' når slag er lagret. Databasen setter tidene.
         // Mobilen kan skrive i loggen, men ikke lese den. Går det galt, merkes det ikke i appen
         const LOGG = () => 'logg/' + jeg.sti.split('/')[1] + '/spillere';
+        const tell = (sti, tider, antall) =>
+          fetch(BASE.slice(0, -1) + ':commit', {
+            method: 'POST',
+            body: JSON.stringify({
+              writes: [
+                {
+                  update: { name: ROT + sti, fields: {} },
+                  updateMask: { fieldPaths: [] },
+                  updateTransforms: [
+                    ...tider.map((f) => ({ fieldPath: f, setToServerValue: 'REQUEST_TIME' })),
+                    { fieldPath: 'antall', increment: { integerValue: String(antall) } },
+                  ],
+                },
+              ],
+            }),
+          });
         let sistLogget = 0;
         const loggfor = async (...felt) => {
           if (HOS_CLAUDE || !jeg) return;
           if (felt.includes('antall')) sistLogget = Date.now();
           const send = (l) =>
-            fetch(BASE.slice(0, -1) + ':commit', {
-              method: 'POST',
-              body: JSON.stringify({
-                writes: [
-                  {
-                    update: { name: `${ROT}${LOGG()}/${jeg.sti.split('/').pop()}`, fields: {} },
-                    updateMask: { fieldPaths: [] },
-                    updateTransforms: [
-                      ...['sist', ...l.filter((f) => f !== 'antall')].map((f) => ({ fieldPath: f, setToServerValue: 'REQUEST_TIME' })),
-                      { fieldPath: 'antall', increment: { integerValue: l.includes('antall') ? '1' : '0' } },
-                    ],
-                  },
-                ],
-              }),
-            });
+            tell(`${LOGG()}/${jeg.sti.split('/').pop()}`, ['sist', ...l.filter((f) => f !== 'antall')], l.includes('antall') ? 1 : 0);
           try {
             const s = await send(felt);
             // Bare den første registreringen gjelder, så en ny mobil logges som en vanlig åpning
@@ -2663,7 +2665,9 @@
           [
             'Logging',
             [
-              'Appen lagrer når du registrerer deg, når du sist var inne, hvor mange ganger du har åpnet den og når du sist førte slag. Bare Ottar kan se dette.',
+              'Appen lagrer når du registrerer deg, når du sist var inne, hvor mange ganger du har åpnet den og når du sist førte slag.',
+              'Skriver noen inn et mobilnummer som ikke står på listen, lagres nummeret, tidspunktet og antall forsøk.',
+              'Bare Ottar kan se dette.',
             ],
           ],
         ];
@@ -2907,12 +2911,13 @@
         // og det sendes som grensen for hvor mange rader som hentes
         const visAdminlenke = () =>
           ($('#admin').innerHTML = !HOS_CLAUDE && erOttar() ? box('Admin', '#admin', 'Hvem som har registrert seg, og aktivitet') : '');
-        const hentLogg = async () => {
+        const hentLogg = async (sti) => {
           const b = new DataView(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('logg' + nokkel()))),
-            [, tur] = jeg.sti.split('/'),
-            s = await fetch(`${BASE}logg/${tur}:runQuery`, {
+            deler = sti.split('/'),
+            collectionId = deler.pop(),
+            s = await fetch(`${[BASE.slice(0, -1), ...deler].join('/')}:runQuery`, {
               method: 'POST',
-              body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'spillere' }], limit: (b.getUint32(0) >>> 2) + 1e6 } }),
+              body: JSON.stringify({ structuredQuery: { from: [{ collectionId }], limit: (b.getUint32(0) >>> 2) + 1e6 } }),
             });
           if (!s.ok) throw s;
           return Object.fromEntries(
@@ -2935,18 +2940,40 @@
           }) +
           ' kl. ' +
           klokke(d.getHours() * 60 + d.getMinutes());
+        const ganger = (n) => `${n} ${n === 1 ? 'gang' : 'ganger'}`,
+          loggkort = (navn, rader) =>
+            `<article><h3>${navn}</h3><dl>${rader
+              .filter(Boolean)
+              .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
+              .join('')}</dl></article>`;
         const loggrad = (x, l) => {
           const n = Object.values(x.runder).filter((r) => r.brutto).length;
-          return `<article><h3>${esc(x.navn)}</h3><dl>${[
+          return loggkort(esc(x.navn), [
             ['Registrert', l ? (l.reg ? tidspunkt(l.reg) : 'Før loggen startet') : 'Ikke ennå'],
             l && ['Sist inne', tidspunkt(l.sist)],
-            l && ['Åpnet appen', `${l.antall} ${l.antall === 1 ? 'gang' : 'ganger'}`],
+            l && ['Åpnet appen', ganger(l.antall)],
             (l || n) && ['Runder ført', `${n} av ${Object.keys(RUNDER).length}`],
             l?.slag && ['Sist ført', tidspunkt(l.slag)],
-          ]
-            .filter(Boolean)
-            .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
-            .join('')}</dl></article>`;
+          ]);
+        };
+        // Numre som ble skrevet inn uten å stå på listen, siste forsøk først. Numre som er lagt til siden, tas ikke med
+        const feilnumre = (forsok, alle) => {
+          const l = Object.entries(forsok || {})
+            .filter(([nr]) => !alle.some((x) => x.mobil === nr))
+            .sort(([, a], [, b]) => b.sist - a.sist);
+          return (
+            '<h2 class="omr">Feil mobilnummer</h2>' +
+            (l.length
+              ? l
+                  .map(([nr, f]) =>
+                    loggkort(esc(nr.replace(/^47(\d{3})(\d\d)(\d{3})$/, '$1 $2 $3')), [
+                      ['Sist prøvd', tidspunkt(f.sist)],
+                      ['Prøvd', ganger(f.antall)],
+                    ]),
+                  )
+                  .join('')
+              : `<p>${forsok ? 'Ingen har prøvd et nummer som ikke står på listen.' : 'Ikke slått på ennå. Lim inn de nye reglene i databasen først.'}</p>`)
+          );
         };
         const tegnLogg = async () => {
           const vis = (t, rader = '') => {
@@ -2955,12 +2982,18 @@
             $('#logg').innerHTML = rader;
           };
           try {
-            const [alle, logg] = await Promise.all([hentAlle(), hentLogg()]),
+            const [alle, logg, forsok] = await Promise.all([
+                hentAlle(),
+                hentLogg(LOGG()),
+                hentLogg('forsok').catch((e) => {
+                  if (e.status !== 403) throw e;
+                }),
+              ]),
               for_ = (x) => logg[x.sti.split('/').pop()],
               rader = alle.sort((a, b) => (for_(b)?.sist || 0) - (for_(a)?.sist || 0) || a.plass - b.plass);
             vis(
               `${alle.filter(for_).length} av ${alle.length} er registrert. De som registrerte seg før loggen startet, kommer med når de åpner appen igjen.`,
-              rader.map((x) => loggrad(x, for_(x))).join(''),
+              rader.map((x) => loggrad(x, for_(x))).join('') + feilnumre(forsok, alle),
             );
           } catch (e) {
             vis(
