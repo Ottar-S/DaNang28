@@ -1070,6 +1070,13 @@
       .fold summary.box {
         margin: 0;
       }
+      .fold > p {
+        margin: 0;
+        padding: 0 10px 12px;
+        color: var(--k);
+        font-size: 14px;
+        line-height: 1.4;
+      }
       .fold > a.box {
         margin: 0;
         border-top: 1px solid var(--line);
@@ -1780,7 +1787,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798460617';
+        const VERSJON = '1798460842';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2387,10 +2394,15 @@
           ['Vis i kart', kart(HOTELL)],
         ];
         // Praktisk informasjon under Reise
-        for (const d of [3, 4])
-          PLAN[d].info = 'Ha med både 1-dollarsedler og små dongsedler til tipsing.\n\nCaddiene skal ha 20 USD hver per runde.';
+        const TIPSING = foldeboks(
+          'Tips og caddier',
+          'Hva du bør ha med av sedler',
+          '<p>Ha med både 1-dollarsedler og små dongsedler til tipsing.</p><p>Caddiene skal ha 20 USD hver per runde.</p>',
+        );
+        PLAN[4].lenke.info = [TIPSING];
         // Vaksineråd fra FHI og TravelHealthPro (britisk), sjekket 28.12.2026
         PLAN[3].lenke.info = [
+          TIPSING,
           foldeboks(
             'Vaksiner og helse',
             'Snakk med fastlegen i god tid, gjerne høsten 2027',
@@ -3377,7 +3389,7 @@
         const FORSLAG = [['Se forslag til opplevelser', '#opplevelser', 'Ti steder i og rundt Đà Nẵng']];
         const felt = (p, [k, navn, ikon]) => {
           const lenker = p.lenke[k] || (k === 'aktivitet' && !p[k] ? FORSLAG : []);
-          return `<li class="${p[k] ? 'set' : ''}">${svg(ikon)}<div><h3>${navn}</h3><p data-k="${k}">${p[k] ? esc(p[k]) : 'Ikke lagt inn ennå'}</p>${lenker.map((l) => (typeof l === 'string' ? l : box(...l))).join('')}</div></li>`;
+          return `<li class="${p[k] ? 'set' : ''}">${svg(ikon)}<div><h3>${navn}</h3>${p[k] || !p.lenke[k] ? `<p data-k="${k}">${p[k] ? esc(p[k]) : 'Ikke lagt inn ennå'}</p>` : ''}${lenker.map((l) => (typeof l === 'string' ? l : box(...l))).join('')}</div></li>`;
         };
         const nesteGolf = () => {
           const d = naboDag(1);
