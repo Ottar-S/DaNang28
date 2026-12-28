@@ -1737,7 +1737,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798453099';
+        const VERSJON = '1798453715';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -2124,12 +2124,25 @@
                 tlf: '+84 235 224 1555',
               },
               {
+                navn: 'Hidden Thaiger',
+                adr: '47/6 Trần Hưng Đạo, Hội An',
+                merke: 'Beste thairestaurant, Gourmet Vietnam Awards 2025',
+                tekst: 'Thaimat i Hội An, med karriretter, tom yum-suppe, grillmat og thailandske desserter.',
+                gr: 'Opptil 12 personer kan bestille på nett. Er dere flere, må dere ringe.',
+                nett: true, // hele gruppen kan bestille på nett, så programmet får også lenken til booking
+                mat: 'Thai',
+                pris: '',
+                tid: '11.00–22.00',
+                bok: ['Bestill bord', 'https://reserve.oddle.me/en_SG/hiddenthaiger'],
+                tlf: '+84 935 299 111',
+              },
+              {
                 navn: 'Lim Dining Room',
                 adr: '96 Nguyễn Thái Học, Hội An',
                 merke: '',
                 tekst: 'Moderne italiensk i gamlebyen, med hjemmelaget pasta, pizza, smaksmenyer og stort vinkart.',
                 gr: 'Opptil 16 personer kan bestille på nett.',
-                nett: true, // hele gruppen kan bestille på nett, så programmet får også lenken til booking
+                nett: true,
                 mat: 'Italiensk',
                 pris: '',
                 tid: '10.00–22.00',
@@ -2245,7 +2258,7 @@
         for (const [d, navn] of [
           [4, 'Bếp Cuốn'],
           [6, 'Si Dining'],
-          [7, 'Lim Dining Room'],
+          [7, 'Hidden Thaiger'],
         ]) {
           const m = MAT.flatMap(([, l]) => l).find((x) => x.navn === navn);
           PLAN[d].middag = `${navn}\n${m.merke && m.merke + '\n'}\n${m.tekst}\n\nForslag, ikke bestilt\n${m.adr}\nÅpent ${m.tid}`;
@@ -3160,7 +3173,7 @@
         const diverseside = () =>
           '<h2>Diverse</h2><p>Gruppechat og tips til mat og opplevelser</p>' +
           box('Gruppechat', 'https://fb.me/g/6K2XlodLt/0ocjda6o', 'Exotic bogeys 28 på Facebook') +
-          box('Restaurantforslag', '#restauranter', 'Ni steder med booking og kart') +
+          box('Restaurantforslag', '#restauranter', 'Ti steder med booking og kart') +
           box('Opplevelser', '#opplevelser', 'Ti steder det er verdt å besøke i og rundt Đà Nẵng');
         const SIDER = { admin: adminside, deltakere: deltakerside, regler: regelside, restauranter: matside, opplevelser: oppside };
         // Disse feltene vises bare når de er fylt ut. Andre tomme felt viser «Ikke lagt inn ennå»
