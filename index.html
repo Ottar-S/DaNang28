@@ -1924,6 +1924,33 @@
         const $ = (s) => document.querySelector(s);
         const cap = (s) => s[0].toUpperCase() + s.slice(1);
         const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+        // ---------- Beløp i dong ----------
+        // Skrives som [[150 000–300 000]] eller [[1,2–3 millioner]] i tekstene, og vises med omtrentlig beløp i kroner bak.
+        // Kursen er den samme som i Dongkalk, som bytter den ut når det er hentet en ny. nok og vnd er prisen på 1 USD
+        const KURS = { nok: 9.93, vnd: 26020, date: '2026-12-24' };
+        let nokKurs = KURS;
+        const iKroner = (dong) => {
+          const rund = (n) => {
+            const trinn = n < 100 ? 5 : n < 1000 ? 10 : 50;
+            return (Math.round(n / trinn) * trinn).toLocaleString('nb-NO');
+          };
+          const l = dong.split('-').map((n) => rund((n / nokKurs.vnd) * nokKurs.nok));
+          return `ca.\u00a0${l.join('–')}\u00a0kr`;
+        };
+        const medKroner = (html) =>
+          html.replace(/\[\[(.+?)\]\]/g, (_, t) => {
+            const gange = /million/.test(t) ? 1e6 : 1,
+              dong = t
+                .split('–')
+                .map((n) => Math.round(parseFloat(n.replace(/\s/g, '').replace(',', '.')) * gange))
+                .join('-');
+            return `${t.replace(/ /g, '\u00a0')} dong (<span data-dong="${dong}">${iKroner(dong)}</span>)`;
+          });
+        // Ny kurs: beløpene som står på siden, rettes uten å tegne siden på nytt
+        const byttNokKurs = (ny) => {
+          nokKurs = ny;
+          for (const x of document.querySelectorAll('#view [data-dong]')) x.textContent = iKroner(x.dataset.dong);
+        };
         const svg = (p) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
         const samlet = (innhold) => `<span style="white-space:nowrap">${innhold}</span>`; // holdes samlet på én linje
         const rolig = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // mobilen er satt til mindre bevegelse
@@ -2081,7 +2108,7 @@
                 bok: ['Bestill bord', 'https://www.myhanhseafood.vn'],
                 tlf: '+84 96 774 86 68',
                 vite: [
-                  ['Pris', 'Rundt 150 000–300 000 dong per person, 60–120 kroner. Hummer og annet fra tankene kan koste mer.'],
+                  ['Pris', 'Rundt [[150 000–300 000]] per person. Hummer og annet fra tankene kan koste mer.'],
                   ['Bord', 'Bestill på nett eller telefon.'],
                   ['Åpningstid', 'Nettstedet oppgir både kl. 22 og 23 som stengetid, så sjekk før vi drar sent.'],
                 ],
@@ -2097,7 +2124,7 @@
                 tid: '10.30–21.00',
                 tlf: '+84 702 689 989',
                 vite: [
-                  ['Pris', 'Rundt 150 000–300 000 dong per person, 60–120 kroner.'],
+                  ['Pris', 'Rundt [[150 000–300 000]] per person.'],
                   [
                     'Bord',
                     'Bestill på telefon, og gjerne velg mat på forhånd når vi er så mange. Det er ofte fullt mellom 18.30 og 20.00.',
@@ -2115,16 +2142,16 @@
                 adr: '1 Giang Châu 2, Ngũ Hành Sơn',
                 merke: 'I Michelin-guiden 2026',
                 tekst:
-                  'Moderne italiensk med vekt på dagens fangst. Faste menyer eller à la carte, med vinpakke til. Restauranten oppgir rundt 1 000 000 VND per person uten vin.',
-                gr: 'Er dere flere enn 8, må dere ringe eller skrive på WhatsApp. Depositum 500 000 VND per person.',
+                  'Moderne italiensk med vekt på dagens fangst. Faste menyer eller à la carte, med vinpakke til. Restauranten oppgir rundt [[1 000 000]] per person uten vin.',
+                gr: 'Er dere flere enn 8, må dere ringe eller skrive på WhatsApp. Depositum [[500 000]] per person.',
                 mat: 'Italiensk',
                 pris: '₫₫',
                 tid: '17.30–21.30',
                 bok: ['Bestill bord', 'https://www.tablecheck.com/en/si-dining-vietnam/reserve/message'],
                 tlf: '+84 774 464 441',
                 vite: [
-                  ['Pris', 'Rundt 1 million dong per person uten vin, rundt 400 kroner.'],
-                  ['Depositum', '500 000 dong per person, rundt 200 kroner. Det trekkes fra regningen.'],
+                  ['Pris', 'Rundt [[1 million]] per person uten vin.'],
+                  ['Depositum', '[[500 000]] per person. Det trekkes fra regningen.'],
                   ['Bord', 'Over 8 personer må bestille på telefon eller WhatsApp.'],
                 ],
               },
@@ -2134,7 +2161,7 @@
                 merke: 'I Michelin-guiden 2026',
                 tekst:
                   'Faste smaksmenyer på 7 eller 9 retter, med moderne vietnamesisk mat og råvarer fra egen gård i nærheten. Sett av rundt 2,5 timer.',
-                gr: 'Hør med restauranten om bord til så mange. Depositum 500 000 VND per person.',
+                gr: 'Hør med restauranten om bord til så mange. Depositum [[500 000]] per person.',
                 mat: 'Moderne vietnamesisk',
                 pris: '₫₫₫₫',
                 tid: '17.30–20.45',
@@ -2143,11 +2170,11 @@
                 vite: [
                   [
                     'Pris',
-                    'Menyene om kvelden koster 2 420 000 dong for 7 retter og 2 975 000 dong for 9, pluss 8 prosent. Det blir rundt 1 000–1 250 kroner uten drikke.',
+                    'Menyene om kvelden koster [[2 420 000]] for 7 retter og [[2 975 000]] for 9, uten drikke. 8 prosent kommer i tillegg.',
                   ],
                   [
                     'Depositum',
-                    '500 000 dong per person, rundt 200 kroner. Det trekkes fra regningen, men går tapt hvis vi avbestiller senere enn 24 timer før.',
+                    '[[500 000]] per person. Det trekkes fra regningen, men går tapt hvis vi avbestiller senere enn 24 timer før.',
                   ],
                   ['Antrekk', 'Smart casual.'],
                   ['Mat', 'Si fra om allergier minst fire timer før. Fiskesaus brukes i maten.'],
@@ -2159,7 +2186,7 @@
                 merke: 'Michelin-stjerne 2026',
                 tekst:
                   'Fransk meny med fem eller åtte retter på Sơn Trà-halvøya. Restauranten holder midlertidig til i et annet lokale på hotellet. Kortbukser er ikke tillatt for menn.',
-                gr: 'Hør med restauranten om bord til så mange. Depositum 1 000 000 VND per person.',
+                gr: 'Hør med restauranten om bord til så mange. Depositum [[1 000 000]] per person.',
                 mat: 'Fransk',
                 pris: '₫₫₫₫',
                 tid: '18.30–20.45',
@@ -2168,9 +2195,9 @@
                 vite: [
                   [
                     'Pris',
-                    'Dyreste forslaget på listen. I 2024 kostet menyen 5–6 millioner dong per person uten vin, rundt 2 000 kroner. Prisen nå er ikke bekreftet.',
+                    'Dyreste forslaget på listen. I 2024 kostet menyen [[5–6 millioner]] per person uten vin. Prisen nå er ikke bekreftet.',
                   ],
-                  ['Depositum', '1 million dong per person, rundt 400 kroner.'],
+                  ['Depositum', '[[1 million]] per person.'],
                   ['Bord', 'Må avtales med restauranten når vi er så mange.'],
                   ['Antrekk', 'Pent feriantrekk. Menn kan ikke gå i shorts, men jakke trengs ikke.'],
                   ['Åpningstid', 'Hver kveld fra 18.30. Siste bestilling er 20.45.'],
@@ -2195,7 +2222,7 @@
                 bok: ['Bestill bord', 'https://madamelan.vn/dat-cho'],
                 tlf: '+84 905 697 555',
                 vite: [
-                  ['Pris', 'Rundt 200 000–300 000 dong per person, 80–120 kroner.'],
+                  ['Pris', 'Rundt [[200 000–300 000]] per person.'],
                   ['Bord', 'Bestill på nett. Skjemaet tar opptil 99 personer.'],
                   ['Åpningstid', 'Stenger 21.30, så ikke kom for sent.'],
                 ],
@@ -2214,7 +2241,7 @@
                 vite: [
                   [
                     'Pris',
-                    'Hovedretter fra 450 000 dong, og biffer stort sett fra 1,2 til 3 millioner. Det er rundt 175–1 200 kroner. 5 prosent servicegebyr kommer i tillegg.',
+                    'Hovedretter fra [[450 000]], og biffer stort sett [[1,2–3 millioner]]. 5 prosent servicegebyr kommer i tillegg.',
                   ],
                   ['Bord', 'Over 10 personer må ringe. De har et eget rom til 12, så spør om det.'],
                   ['Depositum', 'Trengs vanligvis ikke, men kan kreves for eget rom.'],
@@ -2239,7 +2266,7 @@
                 bok: ['Bestill bord', 'https://tastevietnam.asia'],
                 tlf: '+84 235 224 1555',
                 vite: [
-                  ['Pris', 'De fleste rettene koster fra rundt 200 000 dong, 80 kroner.'],
+                  ['Pris', 'De fleste rettene koster fra rundt [[200 000]].'],
                   ['Bord', 'Be om balkongbord når vi bestiller.'],
                   ['Transport', 'Gaten er gågate om kvelden. Bilen stopper rundt 500 meter unna.'],
                 ],
@@ -2257,7 +2284,7 @@
                 bok: ['Bestill bord', 'https://reserve.oddle.me/en_SG/hiddenthaiger'],
                 tlf: '+84 935 299 111',
                 vite: [
-                  ['Pris', 'Retter fra 100 000 dong, rundt 40 kroner. Moms kommer i tillegg.'],
+                  ['Pris', 'Retter fra [[100 000]]. Moms kommer i tillegg.'],
                   ['Bord', 'Opptil 12 personer kan bestille på nett. Er vi flere, må vi ringe.'],
                   ['Mat', 'Flere vegetarretter på menyen.'],
                   ['Lokale', 'Inne med aircondition, eller ute foran og oppe.'],
@@ -2277,10 +2304,7 @@
                 bok: ['Bestill bord', 'https://reserve.oddle.me/en_SG/limdiningroom'],
                 tlf: '+84 935 299 111',
                 vite: [
-                  [
-                    'Pris',
-                    'Pasta 260 000–320 000 dong, rundt 100–125 kroner. Hovedretter 340 000–1 100 000 dong, rundt 130–425 kroner. Moms kommer i tillegg.',
-                  ],
+                  ['Pris', 'Pasta [[260 000–320 000]]. Hovedretter [[340 000–1 100 000]]. Moms kommer i tillegg.'],
                   ['Bord', 'Opptil 16 personer kan bestille på nett.'],
                   ['Åpningstid', 'Siste matbestilling er 21.30.'],
                   ['Transport', 'Gaten er gågate om kvelden. Bilen stopper rundt 300 meter unna.'],
@@ -2323,7 +2347,7 @@
           });
         const matside = () =>
           tilbake('#diverse', 'Diverse') +
-          `<h2>Restaurantforslag</h2><p>Ingenting er bestilt. Prisnivå går fra ₫ til ${samlet('₫₫₫₫')}. Åpningstider og priser ble sjekket i desember 2026, så sjekk dem igjen før dere bestiller.</p>` +
+          `<h2>Restaurantforslag</h2><p>Ingenting er bestilt. Prisnivå går fra ₫ til ${samlet('₫₫₫₫')}. Beløp i kroner følger kursen i Dongkalk. Åpningstider og priser ble sjekket i desember 2026, så sjekk dem igjen før dere bestiller.</p>` +
           MAT.map(([t, l]) => `<h2 class="omr">${t}</h2><div class="mat">${l.map(spisested).join('')}</div>`).join('');
         // Opplevelser (sjekket 24.12.2026), nærmest hotellet først: [navn, lenke, undertekst]
         const DF = 'https://danangfantasticity.com/en/';
@@ -3493,7 +3517,7 @@
           tegnTopp();
           if (hjem) return;
           $('#view').setAttribute('aria-labelledby', 't-' + tab.id);
-          $('#view').innerHTML = diverse ? (SIDER[side] || diverseside)() : dagside();
+          $('#view').innerHTML = medKroner(diverse ? (SIDER[side] || diverseside)() : dagside());
           if (!diverse) tegnDatoer();
         };
 
@@ -4408,8 +4432,7 @@
         // ---------- Valutakalkulator ----------
         // Henter dagens kurs når appen åpnes og når knappen trykkes. nok og vnd er prisen på 1 USD.
         // Kilden er npm-pakken @fawazahmed0/currency-api (én versjon per dag). fetch() til andre nettsteder er sperret her,
-        // så jsDelivr leverer JSON-filen som en modul. KURS brukes når det ikke går.
-        const KURS = { nok: 9.93, vnd: 26020, date: '2026-12-24' };
+        // så jsDelivr leverer JSON-filen som en modul. KURS (øverst) brukes når det ikke går.
         {
           const F = ['vnd', 'nok', 'usd'],
             inn = (p, f) => $(`#${p}-${f}`),
@@ -4470,6 +4493,7 @@
           };
           const info = () => {
             const k = kurs();
+            byttNokKurs(k);
             $('#v-info').textContent =
               `1 USD = ${fmt(k.nok, 2)} NOK = ${fmt(k.vnd, 0)} VND. ` +
               (egen ? 'Dette er kursen du skrev inn selv.' : `Kurs fra ${datotekst(k.date)}. Banken tar ofte et påslag.`);
