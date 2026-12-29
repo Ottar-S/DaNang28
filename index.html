@@ -3738,6 +3738,54 @@
             'Vinterføre er ingen unnskyldning. Det er karakterbygging.',
             'Ett slag om gangen. Så får vi se hvor mange det blir.',
             'Det øverste trinnet har god utsikt. Kom og se.',
+            'Mulligan finnes ikke på leaderboarden.',
+            'Alle er ubeseiret fram til første utslag.',
+            'Ingen har slått et dårlig slag i Da Nang. Ennå.',
+            'Trær er 90 prosent luft. Du treffer resten.',
+            'Driveren er for showet. Putteren er for middagen.',
+            'Svingen din er unik. Det er ikke nødvendigvis et kompliment.',
+            'Caddien har sett verre. Sannsynligvis.',
+            'En god unnskyldning bør øves inn hjemme.',
+            'Bunkeren er også en strand. Du skal bare ikke ligge der.',
+            'Rolig baksving. Resten er håp.',
+            'Det var vinden. Det er alltid vinden.',
+            'Kort, midt på og kjedelig vinner mer enn du tror.',
+            'Du trenger ikke ny driver. Du trenger å treffe med den du har.',
+            'Noen på denne pallen har ikke rørt køllene på en stund.',
+            'Hodet ned. Du får se hvor den havnet tidsnok.',
+            'Pallen lyver ikke. Bortsett fra akkurat nå.',
+            'Tre meter igjen. Tre putter. Klassisk.',
+            'Et råd du ikke ba om: Ta en kølle til.',
+            'Det heter ikke flaks når du har øvd på det.',
+            'Den som ler sist, har som regel lavest netto.',
+            'Provisorisk ball er et fint ord for pessimisme.',
+            'Planen er enkel. Det er gjennomføringen som er par 5.',
+            'Du er bare én god runde unna å bli uutholdelig.',
+            'Rough er bare fairway med mer karakter.',
+            'Husk solkrem. Leaderboarden kan brenne.',
+            'Den beste køllen i bagen er tålmodighet. Den ligger nederst.',
+            'Ingen husker snittet ditt. Bortsett fra denne appen.',
+            'Tenk positivt. Vannet er sikkert ikke så dypt.',
+            'Golf er 18 sjanser til å begynne på nytt.',
+            'Navnet ditt står fint der oppe. Gjør noe med det.',
+            'Gimme er ikke en strategi.',
+            'Slå først, forklar etterpå.',
+            'Det finnes ingen dårlige runder, bare lange historier.',
+            'Din verste konkurrent står i speilet og holder feil i køllen.',
+            'Den ballen var gammel uansett.',
+            'Ti prøvesvinger er ikke oppvarming. Det er utsettelse.',
+            'Stol på svingen. Noen må jo gjøre det.',
+            'Legg opp foran vannet. Eller bli en legende. Eller våt.',
+            'Ære er å slå ut først. Press er å gjøre det mens alle ser på.',
+            'Alle kan lese en green. Ikke alle forstår den.',
+            'Shank er et ord vi ikke sier høyt.',
+            'Gå for flagget. Hvilket flagg er opp til ballen.',
+            'En birdie i Vietnam varer i ti år på hyttetur.',
+            'Det er lov å øve. Vi sier det ikke til noen.',
+            'Handicap er bare et tall. Et ganske avslørende tall.',
+            'Noen må bli sist. Det trenger ikke å være deg.',
+            'Chippen fra gangen til stua teller som nærspill.',
+            'Den som sover med putteren, vinner ikke. Men respekt.',
           ];
           let motto = '',
             tippet;
@@ -3746,10 +3794,10 @@
             // Til noen har ført slag, trekkes pallen tilfeldig. Den som er inne, er alltid med
             tippet = [null, null, null];
             tippet[tilfeldigTall(3)] = jeg || { navn: 'Deg' };
-            let igjen = [les('eb28-motto')].flat().filter((t) => MOTTO.includes(t));
+            let igjen = [les('eb28-motivasjon')].flat().filter((t) => MOTTO.includes(t));
             if (!igjen.length) igjen = MOTTO.filter((t) => t !== motto);
             [motto] = igjen.splice(tilfeldigTall(igjen.length), 1);
-            lagre('eb28-motto', igjen);
+            lagre('eb28-motivasjon', igjen);
           };
           const tegnStilling = (spillere, melding) => {
             const l = spillere ? stilling(spillere) : [],
