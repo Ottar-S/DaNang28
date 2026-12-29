@@ -547,7 +547,7 @@
       #pall i {
         flex: none;
         color: var(--hot);
-        font-size: 36px;
+        font-size: 20px;
         font-style: normal;
         font-weight: 700;
         line-height: 1;
@@ -1796,7 +1796,7 @@
       // Siste utgave hentes av seg selv, også fra Hjem-skjermen. GitHub lar mobilen bruke en gammel kopi i ti minutter, så her
       // sammenlignes utgaven med versjon.txt når siden åpnes og hver gang den hentes fram. VERSJON settes når appen legges ut
       {
-        const VERSJON = '1798491338';
+        const VERSJON = '1798531098';
         const sjekk = async () => {
           if (VERSJON === 'lokal' || document.hidden) return;
           try {
@@ -3658,11 +3658,11 @@
             return t === '0' ? '0' : (n > 0 ? '+' : '−') + t;
           };
           // Trinnene på pallen. Bare de som har ført minst én runde selv, kommer på pallen. Returnerer resten, som listes under.
-          // tippet er navnene på trinn 1, 2 og 3 før noen har ført slag
+          // tippet er de som er trukket ut til trinn 1, 2 og 3 før noen har ført slag, der null er en plass uten navn
           const tegnPall = (l, tippet) => {
             const fornavn = (x) => {
               const [f, ...e] = x.navn.split(' ');
-              return l.some((y) => y !== x && y.navn.split(' ')[0] === f) && e.length ? `${f} ${e.at(-1)[0]}.` : f;
+              return l.some((y) => y.sti !== x.sti && y.navn.split(' ')[0] === f) && e.length ? `${f} ${e.at(-1)[0]}.` : f;
             };
             const trinn = [2, 1, 3].map((n) => {
               const alle = l.filter((x) => x.plass === n && x.dager.length),
@@ -3670,7 +3670,8 @@
               return { n, vist, flere: alle.length - vist.length };
             });
             const navn = (x) => fornavn(x) + (x.over ? '*' : ''),
-              gjett = (n) => (tippet ? `<div class="tippet"><span>${esc(tippet[n - 1])}</span>${n > 1 ? '<i>?</i>' : ''}</div>` : '');
+              tips = (n) => (tippet[n - 1] ? fornavn(tippet[n - 1]) : ''),
+              gjett = (n) => (tippet ? `<div class="tippet"><span>${esc(tips(n))}</span><i>?</i></div>` : '');
             $('#pall').innerHTML = trinn
               .map(
                 ({ n, vist, flere }) =>
@@ -3685,7 +3686,7 @@
               [trinn[1], trinn[0], trinn[2]]
                 .map(
                   ({ n, vist }) =>
-                    `${n}. plass ${vist.length ? `${vist.map(navn).join(', ')}, ${motPar(vist[0].snitt)}` : tippet ? tippet[n - 1] + (n > 1 ? '?' : '') : 'ingen ennå'}`,
+                    `${n}. plass ${vist.length ? `${vist.map(navn).join(', ')}, ${motPar(vist[0].snitt)}` : tippet ? tips(n) + '?' : 'ingen ennå'}`,
                 )
                 .join('; ');
             const paa = trinn.flatMap((t) => t.vist);
@@ -3716,13 +3717,14 @@
           ];
           let motto = '',
             tippet;
+          const tilfeldigTall = (n) => Math.floor(Math.random() * n);
           const nyttMotto = () => {
-            // Ottar står øverst til noen har ført slag. Den som er inne, havner tilfeldig på 2. eller 3. plass
-            const meg = jeg ? jeg.navn.split(' ')[0] : 'Deg';
-            tippet = meg === 'Ottar' ? [meg, '', ''] : Math.random() < 0.5 ? ['Ottar', meg, ''] : ['Ottar', '', meg];
+            // Til noen har ført slag, trekkes pallen tilfeldig. Den som er inne, er alltid med
+            tippet = [null, null, null];
+            tippet[tilfeldigTall(3)] = jeg || { navn: 'Deg' };
             let igjen = [les('eb28-motto')].flat().filter((t) => MOTTO.includes(t));
             if (!igjen.length) igjen = MOTTO.filter((t) => t !== motto);
-            [motto] = igjen.splice(Math.floor(Math.random() * igjen.length), 1);
+            [motto] = igjen.splice(tilfeldigTall(igjen.length), 1);
             lagre('eb28-motto', igjen);
           };
           const tegnStilling = (spillere, melding) => {
@@ -3737,11 +3739,11 @@
                   ? 'Ingen har ført slag ennå'
                   : 'Ingen runder er spilt ennå. Stillingen kommer her etter første runde 4. mars.');
             const venter = !n && (!aktiv() || (spillere && !melding));
-            // Trinnet som er igjen, får et tilfeldig fornavn fra gruppen så snart listen er hentet
+            // Trinnene som er igjen, får tilfeldige deltakere så snart listen er hentet
             if (venter)
-              for (const i of [1, 2]) {
-                const flere = l.map((x) => x.navn.split(' ')[0]).filter((f) => !tippet.includes(f));
-                tippet[i] ||= flere[Math.floor(Math.random() * flere.length)] ?? '';
+              for (const i of tippet.keys()) {
+                const flere = l.filter((x) => !tippet.some((t) => t?.sti === x.sti));
+                tippet[i] ||= flere[tilfeldigTall(flere.length)] ?? null;
               }
             const resten = tegnPall(l, venter && tippet);
             $('#motto').textContent = venter ? motto : '';
